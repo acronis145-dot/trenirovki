@@ -6,12 +6,15 @@
 // - та же тренировка (тот же id): если одна версия — начало другой (те же
 //   подходы, у другой — ещё), берётся более полная; если различаются иначе —
 //   остаётся версия телефона, а расхождение сообщается;
-// - взвешивание добавляется, если в телефоне нет такого же (дата и вес).
-// Повторная загрузка того же файла ничего не меняет.
+// - взвешивание добавляется, если в телефоне нет такого же (дата и вес);
+// - запись дорожки добавляется, если в телефоне нет такой же (все поля).
+// Повторная загрузка того же файла ничего не меняет. Копия старой версии 1
+// читается той же проверкой и переводится в версию 2 (migrate).
 
 import { migrate, validateStore } from './records.mjs';
 
 const sameSet = (a, b) => a.exercise === b.exercise && a.weightKg === b.weightKg && a.reps === b.reps && a.at === b.at;
+const sameTreadmill = (a, b) => a.date === b.date && a.at === b.at && a.seconds === b.seconds && a.km === b.km && a.runMinutes === b.runMinutes;
 const isPrefix = (short, long) => short.length <= long.length && short.every((s, i) => sameSet(s, long[i]));
 
 // Текст файла → записи. Ошибка — если файл не копия или повреждён (та же
@@ -27,11 +30,11 @@ export function readBackup(text) {
   return migrate(raw);
 }
 
-// → { store, added: { workouts, sets, bodyWeights }, conflicts: [id] }
+// → { store, added: { workouts, sets, bodyWeights, treadmill }, conflicts: [id] }
 export function mergeBackup(current, incoming) {
   const workouts = [...current.workouts];
   const index = new Map(workouts.map((w, i) => [w.id, i]));
-  const added = { workouts: 0, sets: 0, bodyWeights: 0 };
+  const added = { workouts: 0, sets: 0, bodyWeights: 0, treadmill: 0 };
   const conflicts = [];
 
   for (const w of incoming.workouts) {
@@ -62,7 +65,15 @@ export function mergeBackup(current, incoming) {
     }
   }
 
-  const store = { ...current, workouts, bodyWeights };
+  const treadmill = [...current.treadmill];
+  for (const t of incoming.treadmill) {
+    if (!treadmill.some((x) => sameTreadmill(x, t))) {
+      treadmill.push(t);
+      added.treadmill += 1;
+    }
+  }
+
+  const store = { ...current, workouts, bodyWeights, treadmill };
   const problems = validateStore(store);
   if (problems.length) throw new Error(`Копия не добавлена — получилась запись с ошибкой: ${problems.join('; ')}`);
   return { store, added, conflicts };

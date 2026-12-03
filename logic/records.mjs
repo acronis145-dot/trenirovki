@@ -1,8 +1,8 @@
 // Формат записей Евы — неприкосновенная зона (конституция 3.2, CLAUDE.md).
 //
-// Хранилище версии 1:
+// Хранилище версии 2:
 // {
-//   schemaVersion: 1,
+//   schemaVersion: 2,
 //   workouts: [{
 //     id: строка,                 // уникальна
 //     date: 'ГГГГ-ММ-ДД',         // день тренировки
@@ -12,20 +12,26 @@
 //     finished: да/нет,
 //   }],
 //   bodyWeights: [{ date: 'ГГГГ-ММ-ДД', kg: число }],
+//   treadmill: [{ date: 'ГГГГ-ММ-ДД', at: время записи ISO,
+//                 seconds: целое > 0, km: число > 0,
+//                 runMinutes: целое ≥ 0 }],   // итог с экрана дорожки (Р-41)
 // }
+// Версия 1 — то же без treadmill; читается и переводится в 2 без изменения
+// записанного.
 //
 // Все функции чистые: возвращают новое хранилище и никогда не удаляют и не
-// меняют уже записанное — только добавляют. Единственное исключение (Р-28):
-// последний подход ещё не законченной тренировки можно отменить — это
-// исправление ошибочного нажатия, а не история. Законченные тренировки
-// неприкосновенны; любое другое удаление — отдельное решение Владислава.
+// меняют уже записанное — только добавляют. Исключения — исправление
+// ошибочного нажатия, а не история: последний подход ещё не законченной
+// тренировки (Р-28) и последняя запись дорожки в тот же день (Р-41).
+// Законченные тренировки и прошлые дни неприкосновенны; любое другое
+// удаление — отдельное решение Владислава.
 
 import { SESSIONS, EXERCISES } from '../data/program.mjs';
 import { weekStart } from './week.mjs';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
-export const emptyStore = () => ({ schemaVersion: SCHEMA_VERSION, workouts: [], bodyWeights: [] });
+export const emptyStore = () => ({ schemaVersion: SCHEMA_VERSION, workouts: [], bodyWeights: [], treadmill: [] });
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -37,6 +43,7 @@ export function validateStore(s) {
   if (s.schemaVersion !== SCHEMA_VERSION) p.push(`версия ${s.schemaVersion}, ожидалась ${SCHEMA_VERSION}`);
   if (!Array.isArray(s.workouts)) p.push('нет списка тренировок');
   if (!Array.isArray(s.bodyWeights)) p.push('нет списка взвешиваний');
+  if (!Array.isArray(s.treadmill)) p.push('нет списка дорожки');
   if (p.length) return p;
   const ids = new Set();
   s.workouts.forEach((w, i) => {
@@ -60,19 +67,32 @@ export function validateStore(s) {
     if (!DATE.test(b.date ?? '')) p.push(`взвешивание ${i + 1}: дата ${b.date}`);
     if (!(isNum(b.kg) && b.kg > 0)) p.push(`взвешивание ${i + 1}: вес ${b.kg}`);
   });
+  s.treadmill.forEach((t, i) => {
+    const at = `дорожка ${i + 1}`;
+    if (!DATE.test(t.date ?? '')) p.push(`${at}: дата ${t.date}`);
+    if (typeof t.at !== 'string') p.push(`${at}: нет времени записи`);
+    if (!(Number.isInteger(t.seconds) && t.seconds > 0)) p.push(`${at}: время ${t.seconds}`);
+    if (!(isNum(t.km) && t.km > 0)) p.push(`${at}: расстояние ${t.km}`);
+    if (!(Number.isInteger(t.runMinutes) && t.runMinutes >= 0 && t.runMinutes * 60 <= t.seconds)) p.push(`${at}: бег ${t.runMinutes} мин`);
+  });
   return p;
 }
 
-// Приводит прочитанное с телефона к текущей версии. Неизвестная (более новая)
-// версия — ошибка, а не молчаливая потеря: такие данные не трогаем.
+// Приводит прочитанное с телефона к текущей версии. Версия 1 переводится в 2
+// добавлением пустого списка дорожки — записанное не меняется. Неизвестная
+// (более новая) версия — ошибка, а не молчаливая потеря: такие данные не
+// трогаем.
 export function migrate(raw) {
   if (raw === null || raw === undefined) return emptyStore();
   if (raw.schemaVersion > SCHEMA_VERSION) {
     throw new Error(`Данные новее приложения (версия ${raw.schemaVersion}) — нужно обновить приложение, данные не тронуты`);
   }
-  const problems = validateStore(raw);
+  const current = raw.schemaVersion === 1 && !('treadmill' in raw)
+    ? { ...raw, schemaVersion: SCHEMA_VERSION, treadmill: [] }
+    : raw;
+  const problems = validateStore(current);
   if (problems.length) throw new Error(`Данные повреждены, не тронуты: ${problems.join('; ')}`);
-  return raw;
+  return current;
 }
 
 export function startWorkout(store, { id, date, session }) {
@@ -113,6 +133,43 @@ export const activeWorkout = (store, date, session = null) => store.workouts
 export function recordBodyWeight(store, { date, kg }) {
   if (!DATE.test(date ?? '') || !(isNum(kg) && kg > 0)) throw new Error(`Взвешивание не записано: ${date}, ${kg}`);
   return { ...store, bodyWeights: [...store.bodyWeights, { date, kg }] };
+}
+
+// --- Дорожка (Р-41): итог с экрана дорожки ----------------------------------
+// Средняя скорость, км/ч.
+export const treadmillSpeed = (t) => t.km / (t.seconds / 3600);
+
+// Средняя скорость вне этих пределов — почти наверняка опечатка (1,97 км
+// вместо 19,7 или минуты вместо секунд).
+const SPEED_KMH = { min: 1, max: 20 };
+
+// Что не так в записи дорожки — текст для Евы, или null, если всё в порядке.
+export function treadmillProblem({ seconds, km, runMinutes }) {
+  if (!(Number.isInteger(seconds) && seconds > 0)) return 'Впиши время с экрана дорожки.';
+  if (!(isNum(km) && km > 0)) return 'Впиши расстояние с экрана дорожки.';
+  if (!(Number.isInteger(runMinutes) && runMinutes >= 0)) return 'Сколько минут бежала — целое число, 0, если не бежала.';
+  if (runMinutes * 60 > seconds) return 'Бег не может быть дольше всего времени на дорожке.';
+  const v = treadmillSpeed({ seconds, km });
+  if (v < SPEED_KMH.min || v > SPEED_KMH.max) {
+    return `Получается ${String(Math.round(v * 10) / 10).replace('.', ',')} км/ч — проверь время и расстояние.`;
+  }
+  return null;
+}
+
+export function recordTreadmill(store, { date, at, seconds, km, runMinutes }) {
+  const problem = treadmillProblem({ seconds, km, runMinutes });
+  if (!DATE.test(date ?? '') || typeof at !== 'string' || problem) {
+    throw new Error(`Дорожка не записана: ${problem ?? `${date}, ${at}`}`);
+  }
+  return { ...store, treadmill: [...store.treadmill, { date, at, seconds, km, runMinutes }] };
+}
+
+// Отмена ошибочной записи дорожки: только самая последняя и только в тот же
+// день — прошлые дни уже история.
+export function undoLastTreadmill(store, date) {
+  const last = store.treadmill.at(-1);
+  if (!last || last.date !== date) throw new Error(`Нет записи дорожки за ${date}, которую можно отменить`);
+  return { ...store, treadmill: store.treadmill.slice(0, -1) };
 }
 
 // Средний вес тела по неделям: [{ week: понедельник, kg, count }], по порядку.

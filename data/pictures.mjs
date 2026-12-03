@@ -40,6 +40,7 @@ export const PICTURES = {
   seatedRow: ek('seatedRow'),
   latPulldown: ek('latPulldown', 'jpg'),
   tricepsPushdown: ek('tricepsPushdown'),
+  bicepsCurl: ek('bicepsCurl'), // Everkinetic 0243 «Seated Bicep Curl with Dumbbell»
   romanianDeadlift: ek('romanianDeadlift'),
   facePull: { files: ['images/facePull.jpg'], phases: ['конец'], credit: 'anchovyAsh' },
   // Запасные (Р-40). Жим ногами под углом — тот же рисунок, что у жима ногами.

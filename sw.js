@@ -1,5 +1,5 @@
 // Собрано инструменты/сайт.mjs — вручную не править.
-const CACHE = 'trenirovki-8d41d9c09287';
+const CACHE = 'trenirovki-2e8ca2f2d0c7';
 const FILES = [
   "./",
   "data/pictures.mjs",
@@ -11,6 +11,8 @@ const FILES = [
   "images/abduction-2.svg",
   "images/adduction-1.svg",
   "images/adduction-2.svg",
+  "images/bicepsCurl-1.svg",
+  "images/bicepsCurl-2.svg",
   "images/cableCrunchSeated-1.svg",
   "images/cableCrunchSeated-2.svg",
   "images/cableFly-1.svg",
@@ -66,6 +68,7 @@ const FILES = [
   "ui/progress.mjs",
   "ui/start.mjs",
   "ui/state.mjs",
+  "ui/treadmill.mjs",
   "ui/workout.mjs"
 ];
 

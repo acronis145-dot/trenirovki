@@ -14,6 +14,7 @@ export const GROUPS = {
   chest: { name: 'Грудь', slot: 'жим' },
   shoulder: { name: 'Плечи', slot: 'жим' },
   triceps: { name: 'Трицепс', slot: 'жим' },
+  biceps: { name: 'Бицепс', slot: null },
   back: { name: 'Спина', slot: 'тяга' },
   rearDelt: { name: 'Задняя часть плеч и верх спины', slot: 'тяга' },
   core: { name: 'Корпус', slot: 'корпус' },
@@ -287,6 +288,23 @@ export const EXERCISES = {
     stop: 'Боль в локте.',
     video: 'разгибание рук на блоке с канатом трицепс техника',
   },
+  // Из плана тренера (день 2); Ева подтвердила, что это сгибания на бицепс
+  // (Р-42). Старт — последний вес у тренера: на пробной тренировке Ева
+  // подняла не меньше, чем при тренере (Р-27).
+  bicepsCurl: {
+    ru: 'Сгибание рук с гантелями сидя', lt: 'Lenkimai ant suolo su svarmenimis', group: 'biceps',
+    last: '3 кг',
+    startKg: 3, step: 1,
+    cues: [
+      'Сядь на скамью, стопы на полу, спина прямая; есть спинка — прижмись к ней.',
+      'Гантели внизу по бокам, локти прижаты к бокам и не двигаются.',
+      'Поднимай гантели к плечам без рывка, по пути разворачивая ладони вверх.',
+      'Вверху короткая пауза; опускай медленно до почти прямых рук.',
+    ],
+    mistakes: 'Раскачка корпусом; локти уходят вперёд; гантели падают вниз.',
+    stop: 'Боль в локте или запястье.',
+    video: 'сгибание рук с гантелями сидя бицепс техника',
+  },
   abCrunchMachine: {
     ru: 'Скручивания в тренажёре для пресса', ltNew: 'Pilvo lenkimai treniruoklyje', group: 'core',
     last: 'новое упражнение',
@@ -495,8 +513,8 @@ export const SESSIONS = {
     title: 'День Б', mode: 3,
     items: [
       x('hipThrustMachine', 3, '12'), x('legCurlLying', 2, '12'), x('shoulderPress', 3, '15'),
-      x('tricepsPushdown', 2, '15'), x('facePull', 2, '20'), x('abduction', 3, '12'),
-      x('backExtensionMachine', 3, '12'),
+      x('tricepsPushdown', 2, '15'), x('facePull', 2, '20'), x('bicepsCurl', 3, '12'),
+      x('abduction', 3, '12'), x('backExtensionMachine', 3, '12'),
     ],
   },
   C: {
@@ -525,7 +543,8 @@ export const SESSIONS = {
       pair(x('chestFly', 2, '12'), x('facePull', 2, '20')),
       // Трицепс здесь — чтобы неделя «День А, потом II» набирала руки (Р-22).
       pair(x('legCurlLying', 2, '12'), x('tricepsPushdown', 2, '15')),
-      x('backExtensionMachine', 3, '12'),
+      // Бицепс здесь, а не в I, — по той же причине, что трицепс (Р-42).
+      pair(x('backExtensionMachine', 3, '12'), x('bicepsCurl', 2, '12')),
     ],
   },
   ONE: {
@@ -548,8 +567,9 @@ export const MODES = { 3: ['A', 'B', 'C'], 2: ['I', 'II'], 1: ['ONE'] };
 // списке (backupsFor в app/logic/plan.mjs). Так в Дне А и Тренировке I
 // сгибание лёжа — запасное сгибания сидя, а румынскую тягу там можно только
 // пропустить: заднюю поверхность бедра и так закрывает сгибание. Пустой
-// список — только «пропустить»: безопасной замены нет (разгибание спины) или
-// Ева от неё отказалась (махи на блоке, Р-17).
+// список — только «пропустить»: безопасной замены нет (разгибание спины),
+// Ева от неё отказалась (махи на блоке, Р-17) или гантели не бывают заняты
+// целиком (сгибание на бицепс).
 export const BACKUPS = {
   legPress: ['legPress45', 'legExtension'],
   legExtension: ['legPress'],
@@ -569,6 +589,7 @@ export const BACKUPS = {
   seatedRow: ['latPulldown', 'dbRow'],
   latPulldown: ['seatedRow', 'dbRow'],
   tricepsPushdown: ['straightBarPushdown'],
+  bicepsCurl: [],
   abCrunchMachine: ['cableCrunchSeated'],
   backExtensionMachine: [],
 };

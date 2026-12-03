@@ -18,7 +18,7 @@ const BACKUP_EVERY_DAYS = 7;
 
 function backupHint() {
   const { store } = state;
-  if (store.workouts.length === 0 && store.bodyWeights.length === 0) return null;
+  if (store.workouts.length === 0 && store.bodyWeights.length === 0 && store.treadmill.length === 0) return null;
   const last = lastBackupDate(phone);
   if (last && daysBetween(last, todayLocal()) < BACKUP_EVERY_DAYS) return null;
   return h('a', { class: 'banner', href: '#/backup' },
@@ -32,6 +32,7 @@ const CHOICES = [
 ];
 
 const TILES = [
+  ['#/run', 'Дорожка', 'записать ходьбу и бег', 'wide'],
   ['#/history', 'История', 'все тренировки'],
   ['#/progress', 'Прогресс', 'графики весов'],
   ['#/weight', 'Вес тела', 'средний за неделю'],
@@ -75,7 +76,7 @@ export function startScreen(selected) {
     pick === REST ? h('div', { class: 'card hero' },
       h('span', { class: 'hero-title' }, 'Сегодня — отдых'),
       h('span', { class: 'muted' }, 'Трёх тренировок в неделю достаточно.')) : null,
-    h('nav', { class: 'tiles' }, TILES.map(([href, title, sub]) => h('a', { class: 'tile', href },
+    h('nav', { class: 'tiles' }, TILES.map(([href, title, sub, wide]) => h('a', { class: wide ? `tile ${wide}` : 'tile', href },
       h('b', {}, title), h('span', { class: 'muted small' }, sub)))),
     h('button', { class: 'link-button', type: 'button', onclick: () => go('#/sessions') }, 'Выбрать другую тренировку'),
     pick && pick !== REST ? h('div', { class: 'action-bar' },

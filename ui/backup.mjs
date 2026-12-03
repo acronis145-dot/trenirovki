@@ -53,7 +53,7 @@ function pickFile() {
   input.click();
 }
 
-const count = (s) => `тренировок ${s.workouts.filter((w) => w.sets.length).length}, взвешиваний ${s.bodyWeights.length}`;
+const count = (s) => `тренировок ${s.workouts.filter((w) => w.sets.length).length}, взвешиваний ${s.bodyWeights.length}, записей дорожки ${s.treadmill.length}`;
 
 function restoreBlock() {
   if (!restore) {
@@ -71,7 +71,7 @@ function restoreBlock() {
     restore = { error: e.message };
     return restoreBlock();
   }
-  const nothing = r.added.workouts + r.added.sets + r.added.bodyWeights === 0;
+  const nothing = r.added.workouts + r.added.sets + r.added.bodyWeights + r.added.treadmill === 0;
   const cancel = h('button', { class: 'link-button', type: 'button', onclick: () => { restore = null; refresh(); } }, nothing ? 'Понятно' : 'Отмена');
   return h('div', { class: 'card restore' },
     h('div', { class: 'eyebrow' }, 'Файл копии'),
@@ -79,7 +79,7 @@ function restoreBlock() {
     h('p', { class: 'muted small' }, `В файле: ${count(restore.incoming)}.`),
     nothing
       ? h('p', {}, 'Всё из этого файла уже есть в телефоне.')
-      : h('p', {}, `Добавится: тренировок ${r.added.workouts}, подходов ${r.added.sets}, взвешиваний ${r.added.bodyWeights}. Из телефона ничего не удаляется.`),
+      : h('p', {}, `Добавится: тренировок ${r.added.workouts}, подходов ${r.added.sets}, взвешиваний ${r.added.bodyWeights}, записей дорожки ${r.added.treadmill}. Из телефона ничего не удаляется.`),
     r.conflicts.length ? h('p', { class: 'muted small' }, `Тренировок, которые в файле и в телефоне записаны по-разному: ${r.conflicts.length} — остаются как в телефоне.`) : null,
     nothing ? null : h('button', {
       class: 'primary', type: 'button',
@@ -118,6 +118,7 @@ export function backupScreen() {
       h('li', {}, h('span', {}, 'Тренировок'), h('b', {}, store.workouts.filter((w) => w.sets.length > 0).length)),
       h('li', {}, h('span', {}, 'Подходов'), h('b', {}, store.workouts.reduce((n, w) => n + w.sets.length, 0))),
       h('li', {}, h('span', {}, 'Взвешиваний'), h('b', {}, store.bodyWeights.length)),
+      h('li', {}, h('span', {}, 'Записей дорожки'), h('b', {}, store.treadmill.length)),
       h('li', {}, h('span', {}, 'Последняя копия'), h('b', {}, last ? fmtDate(last) : 'ещё не было'))),
     status,
     h('div', { class: 'eyebrow' }, 'Новый телефон или пропали записи'),

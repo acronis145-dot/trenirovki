@@ -9,7 +9,7 @@ import { nextSetDefaults, nextExercise, afterSkip, setsOf } from '../logic/worko
 import { restAfter, restLeft, clock } from '../logic/rest.mjs';
 import { todayLocal } from '../logic/week.mjs';
 import { state, commit, phone, refresh } from './state.mjs';
-import { h, go, topbar, list, num, fmtSet, fmtWeight, minutesText, parseNum } from './dom.mjs';
+import { h, go, topbar, list, num, fmtSet, fmtWeight, minutesText, stepper } from './dom.mjs';
 import { exercisePicture } from './card.mjs';
 
 // --- Отдых -----------------------------------------------------------------
@@ -162,6 +162,9 @@ export function workoutScreen(id) {
       it.pair
         ? h('div', { class: 'pair' }, h('span', { class: 'eyebrow' }, 'Пара — по очереди, отдых после второго'), it.exercises.map((e) => exerciseRow(id, e, workout, skipped)))
         : exerciseRow(id, it.exercises[0], workout, skipped)))),
+    h('a', { class: 'row', href: `#/run/${id}` },
+      h('span', {}, h('b', {}, 'Дорожка'), h('br'), h('span', { class: 'muted small' }, 'ходьба до силовой, бег после — записать итог')),
+      h('span', { class: 'row-end accent' }, '›')),
     h('details', { class: 'card fold' }, h('summary', {}, 'Растяжка · ≈ 8 мин'), list(COOLDOWN)),
     h('details', { class: 'card fold' }, h('summary', {}, 'Правила'), list(RULES)),
     // Не прилипает к низу: список упражнений важнее, а закончить — один раз в конце.
@@ -173,22 +176,6 @@ export function workoutScreen(id) {
 // Черновик значений: живёт, пока Ева не нажала «Сделано» или не ушла к
 // другому подходу.
 let draft = null;
-
-function stepper(label, unit, value, { step, min, decimal, onchange }) {
-  const input = h('input', {
-    class: 'big-value', type: 'text', inputmode: decimal ? 'decimal' : 'numeric',
-    value: value === null ? '' : num(value), 'aria-label': label, autocomplete: 'off', placeholder: '—',
-    oninput: (ev) => onchange(parseNum(ev.target.value), false),
-  });
-  const shift = (d) => {
-    const base = value ?? (d > 0 ? 0 : min);
-    onchange(Math.max(min, Math.round((base + d) * 100) / 100), true);
-  };
-  return h('div', { class: decimal ? 'stepper' : 'stepper reps' },
-    h('button', { class: 'step', type: 'button', 'aria-label': `${label}: меньше`, onclick: () => shift(-step) }, '−'),
-    h('label', { class: 'stepper-mid' }, input, h('span', { class: 'unit' }, unit)),
-    h('button', { class: 'step', type: 'button', 'aria-label': `${label}: больше`, onclick: () => shift(step) }, '+'));
-}
 
 const validSet = (d) => d.weightKg !== null && d.weightKg >= 0 && Number.isInteger(d.reps) && d.reps >= 1;
 

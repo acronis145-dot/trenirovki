@@ -53,5 +53,22 @@ export function exerciseProgress(store, exerciseId) {
   });
 }
 
+// Дорожка по дням (ходьба до силовой и бег после — один день), по времени:
+// [{ date, seconds, km, runMinutes, entries }].
+export function treadmillDays(store) {
+  const by = new Map();
+  for (const t of store.treadmill) {
+    const d = by.get(t.date) ?? { date: t.date, seconds: 0, km: 0, runMinutes: 0, entries: 0 };
+    by.set(t.date, {
+      ...d,
+      seconds: d.seconds + t.seconds,
+      km: Math.round((d.km + t.km) * 100) / 100,
+      runMinutes: d.runMinutes + t.runMinutes,
+      entries: d.entries + 1,
+    });
+  }
+  return [...by.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
 // Упражнения, которые хоть раз делались, — в порядке первого появления.
 export const doneExercises = (store) => [...new Set([...store.workouts].sort(byTime).flatMap((w) => w.sets.map((s) => s.exercise)))];

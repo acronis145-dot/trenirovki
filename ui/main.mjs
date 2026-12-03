@@ -1,7 +1,8 @@
 // Вход в приложение: выбор экрана по адресу (#/…), запуск.
 // Экраны: start.mjs (главная), workout.mjs (тренировка и подход),
 // card.mjs (карточка упражнения), progress.mjs (итог, история, прогресс,
-// вес тела), backup.mjs (копия записей). Записи — state.mjs.
+// вес тела), treadmill.mjs (дорожка), backup.mjs (копия записей). Записи —
+// state.mjs.
 
 import { keeper, state, setRerender } from './state.mjs';
 import { h, topbar } from './dom.mjs';
@@ -10,6 +11,7 @@ import { workoutScreen, setScreen, keepAwake } from './workout.mjs';
 import { exerciseScreen } from './card.mjs';
 import { summaryScreen, historyScreen, progressScreen, exerciseProgressScreen, weightScreen } from './progress.mjs';
 import { backupScreen, brokenScreen } from './backup.mjs';
+import { treadmillScreen } from './treadmill.mjs';
 
 const app = document.getElementById('app');
 
@@ -41,6 +43,7 @@ function render(scroll = true) {
     history: historyScreen,
     progress: () => (arg ? exerciseProgressScreen(arg) : progressScreen()),
     weight: weightScreen,
+    run: () => treadmillScreen(arg || null),
     backup: backupScreen,
   };
   const view = keeper.ok ? (views[screen] ?? notFound) : brokenScreen;

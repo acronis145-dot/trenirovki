@@ -60,3 +60,21 @@ export function topbar(title, back, extra = null) {
 }
 
 export const list = (items) => h('ul', {}, items.map((t) => h('li', {}, t)));
+
+// Число крупно с «−»/«+» и вводом с клавиатуры. onchange(значение, перерисовать):
+// кнопки перерисовывают экран, ввод с клавиатуры — нет (иначе сбивался бы ввод).
+export function stepper(label, unit, value, { step, min, decimal, onchange }) {
+  const input = h('input', {
+    class: 'big-value', type: 'text', inputmode: decimal ? 'decimal' : 'numeric',
+    value: value === null ? '' : num(value), 'aria-label': label, autocomplete: 'off', placeholder: '—',
+    oninput: (ev) => onchange(parseNum(ev.target.value), false),
+  });
+  const shift = (d) => {
+    const base = value ?? (d > 0 ? 0 : min);
+    onchange(Math.max(min, Math.round((base + d) * 100) / 100), true);
+  };
+  return h('div', { class: decimal ? 'stepper' : 'stepper reps' },
+    h('button', { class: 'step', type: 'button', 'aria-label': `${label}: меньше`, onclick: () => shift(-step) }, '−'),
+    h('label', { class: 'stepper-mid' }, input, h('span', { class: 'unit' }, unit)),
+    h('button', { class: 'step', type: 'button', 'aria-label': `${label}: больше`, onclick: () => shift(step) }, '+'));
+}

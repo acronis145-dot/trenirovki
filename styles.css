@@ -111,6 +111,7 @@ a.hero { display: flex; border: 2px solid var(--accent); }
 
 /* Плитки разделов */
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tile.wide { grid-column: 1 / -1; }
 .tile {
   display: flex; flex-direction: column; gap: 2px; min-height: 72px; justify-content: center;
   background: var(--surface); border-radius: 16px; padding: 12px 14px;
@@ -243,6 +244,11 @@ details.swap > .rows { padding: 0 12px 12px; }
 .stepper.reps .big-value { color: var(--text); font-size: 38px; }
 .big-value:focus { outline: none; border-bottom-color: var(--accent); }
 .unit { font-size: 13px; color: var(--muted); }
+
+/* Дорожка: время «минуты : секунды», как на экране дорожки */
+.time-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 8px; }
+.time-sep { font-size: 46px; font-weight: 800; line-height: 1.1; color: var(--muted); }
+.warn { color: var(--warn-text); font-weight: 600; }
 
 .last { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; font-size: 15px; }
 .delta { font-weight: 700; color: var(--muted); white-space: nowrap; }

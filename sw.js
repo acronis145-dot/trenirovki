@@ -1,5 +1,5 @@
 // Собрано инструменты/сайт.mjs — вручную не править.
-const CACHE = 'trenirovki-2e8ca2f2d0c7';
+const CACHE = 'trenirovki-dbbdeb47fb4d';
 const FILES = [
   "./",
   "data/pictures.mjs",

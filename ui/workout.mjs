@@ -160,7 +160,7 @@ export function workoutScreen(id) {
     h('details', { class: 'card fold' }, h('summary', {}, 'Разминка · ≈ 10 мин'), list(WARMUP)),
     h('ul', { class: 'exercise-list' }, plan.items.map((it) => h('li', {},
       it.pair
-        ? h('div', { class: 'pair' }, h('span', { class: 'eyebrow' }, 'Пара — по очереди, отдых после второго'), it.exercises.map((e) => exerciseRow(id, e, workout, skipped)))
+        ? h('div', { class: 'pair' }, h('span', { class: 'eyebrow' }, 'Пара — сразу одно за другим, потом отдых'), it.exercises.map((e) => exerciseRow(id, e, workout, skipped)))
         : exerciseRow(id, it.exercises[0], workout, skipped)))),
     h('a', { class: 'row', href: `#/run/${id}` },
       h('span', {}, h('b', {}, 'Дорожка'), h('br'), h('span', { class: 'muted small' }, 'ходьба до силовой, бег после — записать итог')),

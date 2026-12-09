@@ -4,8 +4,11 @@
 //
 // - Вводный период — первые INTRO_DAYS дней с первой записанной тренировки:
 //   вместо 3 подходов — 2, вес не растёт сам (только если Ева поменяет его).
-// - Потом: если в прошлый раз во всех подходах сделано целевое число повторов,
-//   вес растёт на шаг упражнения (правило 2.8). Иначе — тот же вес.
+// - Потом: вес растёт на шаг упражнения, только когда две последние
+//   тренировки с этим упражнением сделаны с одним весом и во всех подходах —
+//   целевое число повторов (правило 2.8, Р-45). Повторы подставляются сами,
+//   и одно нажатие «Сделано» не глядя иначе поднимало бы вес каждый раз.
+//   Иначе — тот же вес.
 // - Приложение само вес никогда не снижает: в неделю с одной тренировкой
 //   тяжесть сохраняется (поддержка формы держится на ней).
 
@@ -36,28 +39,42 @@ export function inIntro(store, date) {
   return dates.length === 0 || daysBetween(dates[0], date) < INTRO_DAYS;
 }
 
-// Подходы этого упражнения в последней тренировке до даты, где оно было.
-// currentId — идущая тренировка: её подходы не считаются «прошлым разом»,
-// иначе вес вырос бы посреди тренировки после первого же подхода.
-export function lastSets(store, exerciseId, date, currentId = null) {
-  const past = store.workouts
+// Сколько тренировок подряд с одним весом и всеми повторами нужно для шага.
+export const GROW_AFTER = 2;
+
+// Подходы этого упражнения в последних n тренировках до даты, где оно было, —
+// от последней к более ранним. currentId — идущая тренировка: её подходы не
+// считаются «прошлым разом», иначе вес вырос бы посреди тренировки после
+// первого же подхода.
+function recentSets(store, exerciseId, date, currentId, n) {
+  return store.workouts
     .filter((w) => w.id !== currentId && w.date <= date && w.sets.some((s) => s.exercise === exerciseId))
-    .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
-  const w = past.at(-1);
-  return w ? w.sets.filter((s) => s.exercise === exerciseId) : [];
+    .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
+    .slice(-n)
+    .reverse()
+    .map((w) => w.sets.filter((s) => s.exercise === exerciseId));
 }
+
+export const lastSets = (store, exerciseId, date, currentId = null) => recentSets(store, exerciseId, date, currentId, 1)[0] ?? [];
 
 export function suggestWeight(store, exerciseId, targetReps, date, intro, currentId = null) {
   const ex = EXERCISES[exerciseId];
-  const sets = lastSets(store, exerciseId, date, currentId).filter((s) => s.weightKg !== null);
-  if (sets.length === 0) {
+  const recent = recentSets(store, exerciseId, date, currentId, GROW_AFTER)
+    .map((sets) => sets.filter((s) => s.weightKg !== null));
+  const last = recent[0] ?? [];
+  if (last.length === 0) {
     return { weightKg: ex.startKg, reason: ex.startKg === null ? 'подбор: начни с самого лёгкого веса' : 'стартовый вес' };
   }
-  const base = Math.max(...sets.map((s) => s.weightKg));
-  const allDone = sets.every((s) => s.reps !== null && s.reps >= targetReps);
-  if (!intro && allDone) {
+  const top = (sets) => Math.max(...sets.map((s) => s.weightKg));
+  const base = top(last);
+  // Тренировка засчитана для шага: тот же вес и все подходы по целевому числу.
+  const full = (sets) => sets.length > 0 && top(sets) === base && sets.every((s) => s.reps !== null && s.reps >= targetReps);
+  if (!intro && recent.length === GROW_AFTER && recent.every(full)) {
     const next = Math.round((base + ex.step) * 100) / 100;
-    return { weightKg: next, reason: `+${fmtKg(ex.step)}: в прошлый раз все подходы по ${targetReps}` };
+    return { weightKg: next, reason: `+${fmtKg(ex.step)}: две тренировки подряд все подходы по ${targetReps}` };
+  }
+  if (!intro && full(last)) {
+    return { weightKg: base, reason: `как в прошлый раз; ещё раз все по ${targetReps} — и вес вырастет` };
   }
   return { weightKg: base, reason: 'как в прошлый раз' };
 }

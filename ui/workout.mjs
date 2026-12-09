@@ -271,7 +271,10 @@ export function setScreen(sessionId, exerciseId) {
       stepper(ex.perSide ? 'Диски с каждой стороны' : 'Вес', ex.perSide ? 'кг с каждой стороны' : 'кг', draft.weightKg,
         { step: ex.step, min: 0, decimal: true, onchange: update('weightKg') }),
       stepper('Повторы', 'повторов', draft.reps, { step: 1, min: 1, decimal: false, onchange: update('reps') }),
-      draft.weightKg === null ? h('p', { class: 'muted small' }, 'Подбор: начни с самого лёгкого веса и запиши, какой взяла.') : null),
+      draft.weightKg === null ? h('p', { class: 'muted small' }, 'Подбор: начни с самого лёгкого веса и запиши, какой взяла.') : null,
+      // Повторы подставлены сами: без поправки приложение сочтёт, что сделано
+      // всё, и подготовит прибавку веса (Р-45).
+      complete ? null : h('p', { class: 'muted small' }, 'Сделала меньше — поправь повторы перед «Сделано»: тогда вес не вырастет. Техника ломается — вес на шаг назад кнопкой «−».')),
     h('div', { class: 'card last' },
       h('span', { class: 'muted' }, previous.length ? `Прошлый раз: ${previous.map(fmtSet).join(', ')}` : planned.reason),
       deltaBadge(previous, draft.weightKg)),

@@ -1,6 +1,7 @@
 // Экраны тренировки: список упражнений и подход (вес, повторы, «Сделано»),
 // таймер отдыха, отмена последнего подхода (Р-28), замена или пропуск
-// упражнения, если тренажёр занят или сломан (Р-40), окончание тренировки.
+// упражнения, если тренажёр занят или сломан (Р-40) или день плохой (Р-48),
+// окончание тренировки.
 
 import { SESSIONS, EXERCISES, WARMUP, COOLDOWN, RULES } from '../data/program.mjs';
 import { planSession, lastSets } from '../logic/plan.mjs';
@@ -188,8 +189,9 @@ function deltaBadge(previous, kg) {
   return h('span', { class: d > 0 ? 'delta up' : 'delta' }, `${d > 0 ? '↑ +' : '↓ '}${num(Math.abs(d))}`);
 }
 
-// Тренажёр занят или сломан: запасные на это место и «пропустить». Запасное
-// займёт место с первым же записанным подходом (planSession).
+// Тренажёр занят или сломан: запасные на это место и «пропустить»; «или не
+// сегодня» — чтобы пропуск в плохой день был виден (Р-48). Запасное займёт
+// место с первым же записанным подходом (planSession).
 function swapSection(sessionId, plan, workout, slot, today) {
   const skip = h('button', {
     class: 'row', type: 'button',
@@ -201,7 +203,8 @@ function swapSection(sessionId, plan, workout, slot, today) {
     },
   }, h('span', {}, h('b', {}, 'Пропустить сегодня'), h('br'), h('span', { class: 'muted small' }, 'Перейти к следующему упражнению')));
   return h('details', { class: 'card fold swap' },
-    h('summary', {}, 'Тренажёр занят или сломан'),
+    // Неразрывный пробел: «не сегодня» переносится одним куском.
+    h('summary', {}, 'Тренажёр занят, сломан или не сегодня'),
     h('div', { class: 'rows' },
       slot.alternatives.map((a) => h('a', { class: 'row', href: `#/w/${sessionId}/${a.id}` },
         h('span', {}, h('b', {}, EXERCISES[a.id].ru), h('br'), h('span', { class: 'muted small' }, a.reason)),

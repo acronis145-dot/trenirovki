@@ -5,10 +5,10 @@
 // - Вводный период — первые INTRO_DAYS дней с первой записанной тренировки:
 //   вместо 3 подходов — 2, вес не растёт сам (только если Ева поменяет его).
 // - Потом: вес растёт на шаг упражнения, только когда две последние
-//   тренировки с этим упражнением сделаны с одним весом и во всех подходах —
-//   целевое число повторов (правило 2.8, Р-45). Повторы подставляются сами,
-//   и одно нажатие «Сделано» не глядя иначе поднимало бы вес каждый раз.
-//   Иначе — тот же вес.
+//   тренировки с этим упражнением сделаны с одним весом, все подходы их плана
+//   сделаны и в каждом — целевое число повторов (правило 2.8, Р-45, Р-47).
+//   Повторы подставляются сами, и одно нажатие «Сделано» не глядя иначе
+//   поднимало бы вес каждый раз. Иначе — тот же вес.
 // - Приложение само вес никогда не снижает: в неделю с одной тренировкой
 //   тяжесть сохраняется (поддержка формы держится на ней).
 
@@ -42,38 +42,52 @@ export function inIntro(store, date) {
 // Сколько тренировок подряд с одним весом и всеми повторами нужно для шага.
 export const GROW_AFTER = 2;
 
-// Подходы этого упражнения в последних n тренировках до даты, где оно было, —
-// от последней к более ранним. currentId — идущая тренировка: её подходы не
-// считаются «прошлым разом», иначе вес вырос бы посреди тренировки после
-// первого же подхода.
-function recentSets(store, exerciseId, date, currentId, n) {
+// Последние n тренировок до даты, где было это упражнение, — от последней к
+// более ранним. currentId — идущая тренировка: её подходы не считаются
+// «прошлым разом», иначе вес вырос бы посреди тренировки после первого же
+// подхода.
+function recentWorkouts(store, exerciseId, date, currentId, n) {
   return store.workouts
     .filter((w) => w.id !== currentId && w.date <= date && w.sets.some((s) => s.exercise === exerciseId))
     .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
     .slice(-n)
-    .reverse()
-    .map((w) => w.sets.filter((s) => s.exercise === exerciseId));
+    .reverse();
 }
 
-export const lastSets = (store, exerciseId, date, currentId = null) => recentSets(store, exerciseId, date, currentId, 1)[0] ?? [];
+const setsOf = (w, exerciseId) => w.sets.filter((s) => s.exercise === exerciseId);
+
+export function lastSets(store, exerciseId, date, currentId = null) {
+  const [w] = recentWorkouts(store, exerciseId, date, currentId, 1);
+  return w ? setsOf(w, exerciseId) : [];
+}
+
+// Сколько подходов упражнения было в плане прошлой тренировки w — тем же
+// расчётом мест, что и в её день (slots). null — упражнения в её плане нет:
+// например, его место посреди упражнения занял запасной.
+function plannedSets(store, w, exerciseId) {
+  const e = slots(store, w.session, w.date, w.id).items.flatMap((it) => it.exercises).find((x) => x.id === exerciseId);
+  return e ? e.sets : null;
+}
 
 export function suggestWeight(store, exerciseId, targetReps, date, intro, currentId = null) {
   const ex = EXERCISES[exerciseId];
-  const recent = recentSets(store, exerciseId, date, currentId, GROW_AFTER)
-    .map((sets) => sets.filter((s) => s.weightKg !== null));
-  const last = recent[0] ?? [];
+  const recent = recentWorkouts(store, exerciseId, date, currentId, GROW_AFTER)
+    .map((w) => ({ planned: plannedSets(store, w, exerciseId), sets: setsOf(w, exerciseId).filter((s) => s.weightKg !== null) }));
+  const last = recent[0]?.sets ?? [];
   if (last.length === 0) {
     return { weightKg: ex.startKg, reason: ex.startKg === null ? 'подбор: начни с самого лёгкого веса' : 'стартовый вес' };
   }
   const top = (sets) => Math.max(...sets.map((s) => s.weightKg));
   const base = top(last);
-  // Тренировка засчитана для шага: тот же вес и все подходы по целевому числу.
-  const full = (sets) => sets.length > 0 && top(sets) === base && sets.every((s) => s.reps !== null && s.reps >= targetReps);
+  // Тренировка засчитана для шага: тот же вес, сделаны все подходы её плана
+  // и в каждом — целевое число повторов.
+  const full = ({ planned, sets }) => planned !== null && sets.length >= planned && top(sets) === base
+    && sets.every((s) => s.reps !== null && s.reps >= targetReps);
   if (!intro && recent.length === GROW_AFTER && recent.every(full)) {
     const next = Math.round((base + ex.step) * 100) / 100;
     return { weightKg: next, reason: `+${fmtKg(ex.step)}: две тренировки подряд все подходы по ${targetReps}` };
   }
-  if (!intro && full(last)) {
+  if (!intro && full(recent[0])) {
     return { weightKg: base, reason: `как в прошлый раз; ещё раз все по ${targetReps} — и вес вырастет` };
   }
   return { weightKg: base, reason: 'как в прошлый раз' };
@@ -96,30 +110,41 @@ export function backupsFor(sessionId, exerciseId) {
   return (BACKUPS[exerciseId] ?? []).filter((b) => !ids.includes(b) && ids.every((o) => o === exerciseId || mine(b, o)));
 }
 
-// [{ pair: да/нет, exercises: [{ id, sets, reps, weightKg, reason,
-//    alternatives, replaces? }] }]
+// Места тренировки без весов: { intro, items: [{ pair: да/нет, exercises:
+// [{ id, sets, reps, alternatives: [{ id, sets, reps }], replaces? }] }] }.
 // currentId — id идущей тренировки (см. lastSets), если она уже начата.
 // Замена: как только в идущей тренировке записан подход запасного, место
-// занимает оно (replaces — чьё место), со своим весом и оставшимися
-// подходами. Отмена этого подхода возвращает основное — отдельной отметки
-// о замене в записях нет.
-export function planSession(store, sessionId, date, currentId = null) {
-  const s = SESSIONS[sessionId];
-  if (!s) throw new Error(`Неизвестная тренировка ${sessionId}`);
+// занимает оно (replaces — чьё место) с оставшимися подходами. Отмена этого
+// подхода возвращает основное — отдельной отметки о замене в записях нет.
+// Весов здесь нет намеренно: этим же расчётом suggestWeight узнаёт план
+// прошлых тренировок, и веса не считаются по кругу.
+function slots(store, sessionId, date, currentId) {
   const intro = inIntro(store, date);
   const current = store.workouts.find((w) => w.id === currentId);
   const done = (id) => (current ? current.sets.filter((x) => x.exercise === id).length : 0);
   const one = (e) => {
     const reps = Number.parseInt(e.reps, 10);
     const sets = intro && e.sets === 3 ? 2 : e.sets;
-    const make = (id, n) => ({ id, sets: n, reps, ...suggestWeight(store, id, reps, date, intro, currentId) });
     const left = Math.max(1, sets - done(e.id));
-    const alternatives = backupsFor(sessionId, e.id).map((id) => make(id, left));
+    const alternatives = backupsFor(sessionId, e.id).map((id) => ({ id, sets: left, reps }));
     const used = alternatives.find((a) => done(a.id) > 0);
-    return used ? { ...used, replaces: e.id, alternatives: [] } : { ...make(e.id, sets), alternatives };
+    return used ? { ...used, replaces: e.id, alternatives: [] } : { id: e.id, sets, reps, alternatives };
   };
+  return { intro, items: SESSIONS[sessionId].items.map((it) => ({ pair: Boolean(it.pair), exercises: (it.pair ?? [it]).map(one) })) };
+}
+
+// План тренировки: места (slots) и вес каждого упражнения и запасного —
+// у запасного свой, из его истории.
+export function planSession(store, sessionId, date, currentId = null) {
+  const s = SESSIONS[sessionId];
+  if (!s) throw new Error(`Неизвестная тренировка ${sessionId}`);
+  const { intro, items } = slots(store, sessionId, date, currentId);
+  const weigh = (e) => ({ ...e, ...suggestWeight(store, e.id, e.reps, date, intro, currentId) });
   return {
     sessionId, title: s.title, intro,
-    items: s.items.map((it) => ({ pair: Boolean(it.pair), exercises: (it.pair ?? [it]).map(one) })),
+    items: items.map((it) => ({
+      pair: it.pair,
+      exercises: it.exercises.map((e) => ({ ...weigh(e), alternatives: e.alternatives.map(weigh) })),
+    })),
   };
 }

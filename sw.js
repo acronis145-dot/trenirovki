@@ -1,5 +1,5 @@
 // Собрано инструменты/сайт.mjs — вручную не править.
-const CACHE = 'trenirovki-6611dea78ed1';
+const CACHE = 'trenirovki-4494066aec5d';
 const FILES = [
   "./",
   "data/pictures.mjs",
@@ -49,6 +49,8 @@ const FILES = [
   "images/tricepsPushdown-1.svg",
   "images/tricepsPushdown-2.svg",
   "index.html",
+  "logic/cloud.mjs",
+  "logic/merge.mjs",
   "logic/plan.mjs",
   "logic/records.mjs",
   "logic/rest.mjs",
@@ -63,6 +65,7 @@ const FILES = [
   "ui/backup.mjs",
   "ui/card.mjs",
   "ui/chart.mjs",
+  "ui/cloud.mjs",
   "ui/dom.mjs",
   "ui/main.mjs",
   "ui/progress.mjs",
@@ -72,8 +75,10 @@ const FILES = [
   "ui/workout.mjs"
 ];
 
+// Метка версии в адресе и cache: 'reload' — каждый файл прямо с сайта, а не
+// из кэша браузера или GitHub, где он мог остаться от прошлой версии.
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(`${f}?v=4494066aec5d`, { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', (e) => {

@@ -2,9 +2,11 @@
 
 import { backupFile, lastBackupDate, markBackup } from '../logic/storage.mjs';
 import { readBackup, mergeBackup } from '../logic/restore.mjs';
+import { readCloud } from '../logic/cloud.mjs';
 import { todayLocal } from '../logic/week.mjs';
 import { state, keeper, phone, refresh, commit } from './state.mjs';
 import { h, topbar, fmtDate } from './dom.mjs';
+import { cloudSection } from './cloud.mjs';
 
 // На iPhone — меню «Поделиться» (сохранить в «Файлы», отправить в
 // мессенджер); где его нет — обычное скачивание. Отказ Евы в меню (отмена)
@@ -113,7 +115,9 @@ export function backupScreen() {
   }, 'Сохранить копию');
   return [
     topbar('Копия записей', '#/'),
-    h('p', {}, 'Записи хранятся только в этом телефоне. Раз в неделю сохраняй копию: в «Файлы» или отправь Владиславу — тогда ничего не потеряется, даже если с телефоном что-то случится.'),
+    h('p', {}, readCloud(phone)
+      ? 'Записи хранятся в этом телефоне и после каждой тренировки сами уходят в Google-таблицу. Копия файлом — запасной путь, например для нового телефона.'
+      : 'Записи хранятся только в этом телефоне. Раз в неделю сохраняй копию: в «Файлы» или отправь Владиславу — тогда ничего не потеряется, даже если с телефоном что-то случится.'),
     h('ul', { class: 'card pairs' },
       h('li', {}, h('span', {}, 'Тренировок'), h('b', {}, store.workouts.filter((w) => w.sets.length > 0).length)),
       h('li', {}, h('span', {}, 'Подходов'), h('b', {}, store.workouts.reduce((n, w) => n + w.sets.length, 0))),
@@ -121,6 +125,7 @@ export function backupScreen() {
       h('li', {}, h('span', {}, 'Записей дорожки'), h('b', {}, store.treadmill.length)),
       h('li', {}, h('span', {}, 'Последняя копия'), h('b', {}, last ? fmtDate(last) : 'ещё не было'))),
     status,
+    cloudSection(),
     h('div', { class: 'eyebrow' }, 'Новый телефон или пропали записи'),
     h('p', { class: 'muted small' }, 'Выбери сохранённый файл копии — записи из него добавятся к тем, что в телефоне.'),
     restoreBlock(),

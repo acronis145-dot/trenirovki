@@ -271,6 +271,13 @@ details.swap > .rows { padding: 0 12px 12px; }
 .pic-search b { color: var(--accent); }
 
 .restore { display: grid; gap: 8px; }
+.cloud { display: grid; gap: 10px; }
+/* Ввод адреса: 17px — Safari на iPhone не увеличивает страницу при вводе
+   (увеличивает, если шрифт поля меньше 16px). */
+.text-input {
+  width: 100%; min-height: var(--tap); border: 0; border-radius: 14px;
+  background: var(--surface-2); color: var(--text); font: inherit; font-size: 17px; padding: 12px;
+}
 
 /* Карточка упражнения */
 .cues { margin: 8px 0 0; padding-left: 24px; display: grid; gap: 10px; }

@@ -1,12 +1,12 @@
-// Главный экран («сколько ещё раз успеешь?») и список всех тренировок.
+// Главный экран: «сколько ещё раз успеешь?» и тренировка на сегодня (Р-51).
 
 import { SESSIONS } from '../data/program.mjs';
-import { pickSession, REST } from '../logic/today.mjs';
+import { planSession } from '../logic/plan.mjs';
 import { doneThisWeek, activeWorkout } from '../logic/records.mjs';
 import { todayLocal, daysBetween } from '../logic/week.mjs';
 import { lastBackupDate } from '../logic/storage.mjs';
 import { state, phone } from './state.mjs';
-import { h, go, topbar, fmtDate, minutesText } from './dom.mjs';
+import { h, go, fmtDate, minutesText } from './dom.mjs';
 
 // Safari стирает данные сайта, который не открывали 7 дней; приложение с
 // экрана «Домой» это не касается.
@@ -23,6 +23,21 @@ function backupHint() {
   if (last && daysBetween(last, todayLocal()) < BACKUP_EVERY_DAYS) return null;
   return h('a', { class: 'banner', href: '#/backup' },
     last ? `Копия записей не сохранялась с ${fmtDate(last)} — сохрани` : 'Копия записей ещё ни разу не сохранялась — сохрани');
+}
+
+// Ответ «сколько ещё раз успеешь» — до первого подхода состав дня считается
+// по нему; с первым подходом план записывается в тренировку. Это подсказка
+// на сегодня, не запись: сбой здесь ничего не ломает — приложение спросит ещё
+// раз.
+const ANSWER_KEY = 'eva-trainings.answer';
+export function todayAnswer(date) {
+  try {
+    const v = JSON.parse(phone.getItem(ANSWER_KEY) ?? 'null');
+    return v?.date === date && [1, 2, 3].includes(v.left) ? v.left : null;
+  } catch { return null; }
+}
+function saveAnswer(date, left) {
+  try { phone.setItem(ANSWER_KEY, JSON.stringify({ date, left })); } catch { /* спросит ещё раз */ }
 }
 
 const CHOICES = [
@@ -45,7 +60,24 @@ function weekLine(done) {
     h('span', { class: 'eyebrow' }, 'Эта неделя'),
     h('span', { class: 'week-dots', 'aria-label': `Тренировок на этой неделе: ${done.length}` },
       [0, 1, 2].map((i) => h('i', { class: i < done.length ? 'on' : '' }))),
-    h('span', { class: 'muted small' }, done.length ? done.map((id) => SESSIONS[id].title).join(' · ') : 'пока ни одной'));
+    h('span', { class: 'muted small' }, done.length ? `тренировок: ${done.length}` : 'пока ни одной'));
+}
+
+const exercisesText = (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'упражнение' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'упражнения' : 'упражнений'}`;
+
+// Тренировка на сегодня по ответу: состав, подходы, время; на неделе всё
+// сделано — отдых.
+function todayCard(plan) {
+  const all = plan.items.flatMap((it) => it.exercises);
+  if (all.length === 0) {
+    return h('div', { class: 'card hero' },
+      h('span', { class: 'hero-title' }, 'Сегодня — отдых'),
+      h('span', { class: 'muted' }, 'Всё, что было на этой неделе, уже сделано.'));
+  }
+  return h('div', { class: 'card hero' },
+    h('span', { class: 'eyebrow' }, 'Сегодня'),
+    h('span', { class: 'hero-title' }, 'Тренировка на всё тело'),
+    h('span', { class: 'muted' }, `${exercisesText(all.length)} · подходов ${all.reduce((n, e) => n + e.sets, 0)} · ${minutesText(plan)}`));
 }
 
 export function startScreen(selected) {
@@ -53,7 +85,9 @@ export function startScreen(selected) {
   const going = activeWorkout(state.store, today);
   const resume = going && going.sets.length > 0 ? going : null;
   const done = doneThisWeek(state.store, today);
-  const pick = selected ? pickSession(done, selected) : null;
+  // Идёт тренировка — её и продолжать: новый расчёт дня только сбил бы с толку.
+  const plan = selected && !resume ? planSession(state.store, 'W', today, null, selected) : null;
+  const canStart = plan && plan.items.length > 0;
   return [
     installHint(),
     backupHint(),
@@ -62,33 +96,19 @@ export function startScreen(selected) {
       h('span', { class: 'eyebrow' }, 'Идёт тренировка'),
       h('span', { class: 'hero-title' }, SESSIONS[resume.session].title),
       h('span', { class: 'accent' }, `Продолжить · подходов: ${resume.sets.length}`)) : null,
-    h('h1', {}, 'Сколько ещё раз успеешь на этой неделе?'),
-    h('p', { class: 'muted' }, 'Считая сегодня — тренировка подстроится.'),
-    h('div', { class: 'choices', role: 'group', 'aria-label': 'Сколько раз' },
-      CHOICES.map(([n, title, sub]) => h('button', {
-        class: 'choice', type: 'button', 'aria-pressed': String(selected === n),
-        onclick: () => go(`#/start/${n}`),
-      }, h('span', { class: 'num' }, n), h('span', { class: 'label' }, h('b', {}, title), h('span', { class: 'muted small' }, sub))))),
-    pick && pick !== REST ? h('div', { class: 'card hero' },
-      h('span', { class: 'eyebrow' }, 'Сегодня'),
-      h('span', { class: 'hero-title' }, SESSIONS[pick].title),
-      h('span', { class: 'muted' }, minutesText(SESSIONS[pick]))) : null,
-    pick === REST ? h('div', { class: 'card hero' },
-      h('span', { class: 'hero-title' }, 'Сегодня — отдых'),
-      h('span', { class: 'muted' }, 'Трёх тренировок в неделю достаточно.')) : null,
+    resume ? null : [
+      h('h1', {}, 'Сколько ещё раз успеешь на этой неделе?'),
+      h('p', { class: 'muted' }, 'Считая сегодня — тренировка подстроится.'),
+      h('div', { class: 'choices', role: 'group', 'aria-label': 'Сколько раз' },
+        CHOICES.map(([n, title, sub]) => h('button', {
+          class: 'choice', type: 'button', 'aria-pressed': String(selected === n),
+          onclick: () => go(`#/start/${n}`),
+        }, h('span', { class: 'num' }, n), h('span', { class: 'label' }, h('b', {}, title), h('span', { class: 'muted small' }, sub))))),
+      plan ? todayCard(plan) : null,
+    ],
     h('nav', { class: 'tiles' }, TILES.map(([href, title, sub, wide]) => h('a', { class: wide ? `tile ${wide}` : 'tile', href },
       h('b', {}, title), h('span', { class: 'muted small' }, sub)))),
-    h('button', { class: 'link-button', type: 'button', onclick: () => go('#/sessions') }, 'Выбрать другую тренировку'),
-    pick && pick !== REST ? h('div', { class: 'action-bar' },
-      h('a', { class: 'primary', href: `#/w/${pick}` }, 'Начать')) : null,
-  ];
-}
-
-export function sessionsScreen() {
-  return [
-    topbar('Все тренировки', '#/'),
-    h('div', { class: 'rows' }, Object.entries(SESSIONS).map(([id, s]) => h('button', {
-      class: 'row', type: 'button', onclick: () => go(`#/w/${id}`),
-    }, h('b', {}, s.title), h('span', { class: 'muted small' }, minutesText(s))))),
+    canStart ? h('div', { class: 'action-bar' },
+      h('button', { class: 'primary', type: 'button', onclick: () => { saveAnswer(today, selected); go('#/w/W'); } }, 'Начать')) : null,
   ];
 }

@@ -4,7 +4,7 @@
 // окончание тренировки.
 
 import { SESSIONS, EXERCISES, WARMUP, COOLDOWN, RULES } from '../data/program.mjs';
-import { planSession, lastSets } from '../logic/plan.mjs';
+import { planSession, planRecord, lastSets } from '../logic/plan.mjs';
 import { startWorkout, recordSet, undoLastSet, finishWorkout, activeWorkout } from '../logic/records.mjs';
 import { nextSetDefaults, nextExercise, afterSkip, setsOf } from '../logic/workout.mjs';
 import { restAfter, restLeft, clock } from '../logic/rest.mjs';
@@ -12,6 +12,21 @@ import { todayLocal } from '../logic/week.mjs';
 import { state, commit, phone, refresh } from './state.mjs';
 import { h, go, topbar, list, num, fmtSet, fmtWeight, minutesText, stepper } from './dom.mjs';
 import { exercisePicture } from './card.mjs';
+import { todayAnswer } from './start.mjs';
+
+// План тренировки на сегодня или null, если его не открыть: прежнюю
+// программу можно только продолжить начатой, а тренировке недели до первого
+// подхода нужен ответ «сколько ещё раз успеешь» (главный экран).
+function todayPlan(sessionId, today, workout) {
+  const s = SESSIONS[sessionId];
+  if (!s || (s.archived && !workout)) return null;
+  const left = workout ? null : todayAnswer(today);
+  if (s.week && !workout && left === null) return null;
+  return planSession(state.store, sessionId, today, workout?.id ?? null, left);
+}
+
+const askFirst = () => [topbar(null, '#/'), h('h1', {}, 'Сначала ответь, сколько ещё раз успеешь на этой неделе'),
+  h('a', { class: 'primary', href: '#/' }, 'На главную')];
 
 // --- Отдых -----------------------------------------------------------------
 // Конец отдыха — время на часах, а не счётчик: таймер верен и после того,
@@ -150,10 +165,11 @@ export function workoutScreen(id) {
   if (!s) return null;
   const today = todayLocal();
   const workout = activeWorkout(state.store, today, id);
-  const plan = planSession(state.store, id, today, workout?.id);
+  const plan = todayPlan(id, today, workout);
+  if (!plan) return s.week ? askFirst() : null;
   const skipped = skippedToday(today, id);
   return [
-    topbar(null, '#/', elapsedText(workout) ?? minutesText(s)),
+    topbar(null, '#/', elapsedText(workout) ?? minutesText(plan)),
     h('h1', {}, s.title),
     segments(plan, workout),
     plan.intro ? h('span', { class: 'badge' }, 'Первые 2 недели: меньше подходов, вес сам не растёт') : null,
@@ -217,7 +233,8 @@ export function setScreen(sessionId, exerciseId) {
   if (!SESSIONS[sessionId] || !ex) return null;
   const today = todayLocal();
   const workout = activeWorkout(state.store, today, sessionId);
-  const plan = planSession(state.store, sessionId, today, workout?.id);
+  const plan = todayPlan(sessionId, today, workout);
+  if (!plan) return SESSIONS[sessionId].week ? askFirst() : null;
   // Место в тренировке: само упражнение или то, чьим запасным оно открыто.
   const items = plan.items.flatMap((it) => it.exercises);
   const slot = items.find((e) => e.id === exerciseId) ?? items.find((e) => e.alternatives.some((a) => a.id === exerciseId));
@@ -238,7 +255,9 @@ export function setScreen(sessionId, exerciseId) {
       let w = workout;
       if (!w) {
         w = { id: `${today}-${Date.now().toString(36)}` };
-        s = startWorkout(s, { id: w.id, date: today, session: sessionId });
+        // План дня записывается с первым подходом и дальше не меняется (Р-51).
+        const dayPlan = SESSIONS[sessionId].week ? planRecord(plan) : undefined;
+        s = startWorkout(s, { id: w.id, date: today, session: sessionId, plan: dayPlan });
       }
       s = recordSet(s, w.id, { exercise: exerciseId, weightKg: draft.weightKg, reps: draft.reps, at: new Date().toISOString() });
       if (!commit(s)) return;

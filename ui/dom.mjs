@@ -29,7 +29,7 @@ export const num = (x) => String(x).replace('.', ',');
 export const fmtKg = (kg) => `${num(kg)} кг`;
 export const fmtWeight = (ex, kg) => (kg === null ? '—' : weightText(ex, kg));
 export const fmtSet = (s) => `${fmtWeight(EXERCISES[s.exercise], s.weightKg)} × ${s.reps ?? '—'}`;
-export const minutesText = (s) => `≈ ${Math.round(estimateMinutes(s) / 5) * 5} мин`;
+export const minutesText = (plan) => `≈ ${Math.round(estimateMinutes(plan) / 5) * 5} мин`;
 export const ltName = (ex) => ex.lt ?? ex.ltNew;
 export const go = (hash) => { location.hash = hash; };
 

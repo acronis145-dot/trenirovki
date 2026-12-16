@@ -6,7 +6,10 @@
 //   workouts: [{
 //     id: строка,                 // уникальна
 //     date: 'ГГГГ-ММ-ДД',         // день тренировки
-//     session: 'A'|'B'|'C'|'I'|'II'|'ONE',
+//     session: 'W' (тренировка недели, Р-51) или прежние 'A'|'B'|'C'|'I'|'II'|'ONE',
+//     plan: [{ exercise, sets: целое ≥ 1, reps: целое ≥ 1 }],   // только у 'W':
+//           // план дня, записанный с первым подходом; по нему решается
+//           // рост веса (Р-47) — сделаны ли все подходы плана
 //     sets: [{ exercise: id упражнения, weightKg: число|null, reps: целое|null,
 //              at: время записи ISO }],
 //     finished: да/нет,
@@ -17,7 +20,9 @@
 //                 runMinutes: целое ≥ 0 }],   // итог с экрана дорожки (Р-41)
 // }
 // Версия 1 — то же без treadmill; читается и переводится в 2 без изменения
-// записанного.
+// записанного. План дня (plan) добавлен к версии 2 без смены номера: прежние
+// записи его не имеют и остаются верными; скрипт Google-таблицы переносит
+// тренировку целиком, не разбирая её поля.
 //
 // Все функции чистые: возвращают новое хранилище и никогда не удаляют и не
 // меняют уже записанное — только добавляют. Исключения — исправление
@@ -35,6 +40,16 @@ export const emptyStore = () => ({ schemaVersion: SCHEMA_VERSION, workouts: [], 
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
+const isCount = (x) => Number.isInteger(x) && x >= 1;
+
+// План дня: у тренировки недели обязателен, у прежних тренировок его нет.
+function planProblems(w, at) {
+  if (!SESSIONS[w.session].week) return w.plan === undefined ? [] : [`${at}: план дня у тренировки ${w.session}`];
+  if (!Array.isArray(w.plan) || w.plan.length === 0) return [`${at}: нет плана дня`];
+  const ids = w.plan.map((x) => x?.exercise);
+  if (new Set(ids).size !== ids.length) return [`${at}: в плане дня повтор упражнения`];
+  return w.plan.flatMap((x, j) => (EXERCISES[x?.exercise] && isCount(x.sets) && isCount(x.reps) ? [] : [`${at}, план, место ${j + 1}: ${JSON.stringify(x)}`]));
+}
 
 // Список проблем; пустой — хранилище в порядке.
 export function validateStore(s) {
@@ -53,6 +68,7 @@ export function validateStore(s) {
     ids.add(w.id);
     if (!DATE.test(w.date ?? '')) p.push(`${at}: дата ${w.date}`);
     if (!SESSIONS[w.session]) p.push(`${at}: неизвестная тренировка ${w.session}`);
+    else p.push(...planProblems(w, at));
     if (typeof w.finished !== 'boolean') p.push(`${at}: нет отметки «закончена»`);
     if (!Array.isArray(w.sets)) { p.push(`${at}: нет подходов`); return; }
     w.sets.forEach((x, j) => {
@@ -95,10 +111,13 @@ export function migrate(raw) {
   return current;
 }
 
-export function startWorkout(store, { id, date, session }) {
+// plan — план дня тренировки недели (см. формат выше); у прежних — нет.
+export function startWorkout(store, { id, date, session, plan }) {
   if (!SESSIONS[session]) throw new Error(`Неизвестная тренировка ${session}`);
   if (store.workouts.some((w) => w.id === id)) throw new Error(`Тренировка ${id} уже есть`);
-  const w = { id, date, session, sets: [], finished: false };
+  const w = plan === undefined ? { id, date, session, sets: [], finished: false } : { id, date, session, plan, sets: [], finished: false };
+  const problems = planProblems(w, `тренировка ${id}`);
+  if (problems.length) throw new Error(`Тренировка не начата: ${problems.join('; ')}`);
   return { ...store, workouts: [...store.workouts, w] };
 }
 

@@ -6,7 +6,7 @@
 
 import { keeper, state, setRerender } from './state.mjs';
 import { h, topbar } from './dom.mjs';
-import { startScreen, sessionsScreen } from './start.mjs';
+import { startScreen } from './start.mjs';
 import { workoutScreen, setScreen, keepAwake } from './workout.mjs';
 import { exerciseScreen } from './card.mjs';
 import { summaryScreen, historyScreen, progressScreen, exerciseProgressScreen, weightScreen } from './progress.mjs';
@@ -37,7 +37,6 @@ function render(scroll = true) {
   const views = {
     '': () => startScreen(null),
     start: () => startScreen(Number(arg) || null),
-    sessions: sessionsScreen,
     w: () => (sub ? setScreen(arg, sub) : workoutScreen(arg)),
     x: () => exerciseScreen(arg),
     done: () => summaryScreen(arg),

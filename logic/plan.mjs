@@ -29,9 +29,13 @@ export const MAX_SETS = 3;
 const INTRO_MAX_SETS = 2;
 
 // Оценка длительности плана (planSession), минут: подход с отдыхом ≈ 2
-// минуты, в паре ≈ 1,7 (отдых один на двоих), разминка 10 и растяжка 8.
+// минуты, в паре ≈ 1,7 (отдых один на двоих), переход к упражнению и
+// настройка тренажёра ≈ 3,5 минуты на упражнение, разминка 10 и растяжка 8.
+// Переход — по записям Евы (25.11, 01.12, 03.12: на упражнение из двух
+// подходов уходило 7–8,5 минуты); уточнять по её новым записям.
+const PER_EXERCISE = 3.5;
 export const estimateMinutes = (plan) => 18 + plan.items.reduce((m, it) => m
-  + it.exercises.reduce((n, e) => n + (it.pair ? 1.7 : 2) * e.sets, 0), 0);
+  + it.exercises.reduce((n, e) => n + PER_EXERCISE + (it.pair ? 1.7 : 2) * e.sets, 0), 0);
 
 const fmtKg = (kg) => `${String(kg).replace('.', ',')} кг`;
 
@@ -95,11 +99,15 @@ export function weekDone(store, date, currentId = null) {
 // done — подходов по местам недели, left — «сколько ещё раз успеешь, считая
 // сегодня» (1–3), only — это единственная тренировка недели (тогда только
 // главные, конституция 2.4), intro — вводный период.
-// → [{ exercise, sets, reps }]: главные, затем второстепенные; внутри — сначала
-// то, чего на неделе недобрано больше; при равенстве — по порядку WEEK.
+// → [{ exercise, sets, reps }]: главные, затем корпус, затем второстепенные;
+// внутри — сначала то, чего на неделе недобрано больше; при равенстве — по
+// порядку WEEK. Корпус — последним из главных: уставший пресс хуже держит
+// спину в остальных упражнениях.
 // Всё на неделе сделано — пусто (отдых). Иначе в тренировке каждое главное
 // упражнение хотя бы одним подходом, даже если его недельная цель уже
 // набрана: каждая тренировка — на всё тело (2.1), а не добор одних ног.
+const block = (e) => (e.kind === 'minor' ? 2 : EXERCISES[e.id].group === 'core' ? 1 : 0);
+
 export function daySets(done, left, { only = false, intro = false } = {}) {
   const n = Math.max(1, Math.min(3, Math.trunc(left) || 1));
   const cap = intro ? INTRO_MAX_SETS : MAX_SETS;
@@ -109,7 +117,7 @@ export function daySets(done, left, { only = false, intro = false } = {}) {
   if (!rows.some((x) => x.rest > 0)) return [];
   return rows
     .filter((x) => x.rest > 0 || x.e.kind === 'main')
-    .sort((a, b) => (a.e.kind === b.e.kind ? 0 : a.e.kind === 'main' ? -1 : 1) || b.rest - a.rest || a.order - b.order)
+    .sort((a, b) => block(a.e) - block(b.e) || b.rest - a.rest || a.order - b.order)
     .map(({ e, rest }) => ({ exercise: e.id, sets: rest > 0 ? Math.min(cap, Math.ceil(rest / n)) : 1, reps: Number.parseInt(e.reps, 10) }));
 }
 

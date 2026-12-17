@@ -152,12 +152,12 @@ function weekList(plan, item) {
   const essential = mainPart(plan);
   const main = essential.items;
   const extra = plan.items.filter((it) => !main.includes(it));
-  const head = (title, note) => h('div', { class: 'part-head' }, h('span', { class: 'eyebrow' }, title), h('span', { class: 'muted small' }, note));
+  const head = (kind, title, note) => h('div', { class: `part-head ${kind}` }, h('span', { class: 'part-title' }, title), h('span', { class: 'muted small' }, note));
   return [
-    head('Главное — сделай обязательно', `${minutesText(essential)} с разминкой и растяжкой. Ноги, ягодицы, грудь, спина, плечи, пресс — на них держится результат.`),
+    head('main', 'Главное — сделай обязательно', `${minutesText(essential)} с разминкой и растяжкой. Ноги, ягодицы, грудь, спина, плечи, пресс — на них держится результат.`),
     h('ul', { class: 'exercise-list' }, main.map(item)),
     extra.length ? [
-      head('Дополнительно — по силам', 'Нет сил или время поджимает — закончи после главного. Ничего страшного: тело уже проработано.'),
+      head('extra', 'Дополнительно — по силам', 'Нет сил или время поджимает — закончи после главного. Ничего страшного: тело уже проработано.'),
       h('ul', { class: 'exercise-list' }, extra.map(item)),
     ] : null,
   ];

@@ -191,7 +191,16 @@ details.fold > ul { margin: 0; padding: 0 16px 16px 36px; display: grid; gap: 8p
 
 /* Упражнения тренировки */
 .exercise-list { display: flex; flex-direction: column; gap: 10px; padding: 0; margin: 0; list-style: none; }
-.part-head { display: grid; gap: 4px; margin: 10px 4px 0; }
+/* Части тренировки недели (Р-53): «главное» — цветом и полосой, чтобы не
+   сливалось со списком; «по силам» — спокойнее, но так же заметно отделено. */
+.part-head {
+  display: grid; gap: 4px; margin-top: 12px;
+  padding: 12px 14px; border-radius: 14px; border-left: 4px solid var(--accent);
+  background: var(--surface-2);
+}
+.part-head .part-title { font-size: 17px; font-weight: 800; color: var(--accent); }
+.part-head.extra { border-left-color: var(--muted); }
+.part-head.extra .part-title { color: var(--text); }
 .pair { display: flex; flex-direction: column; gap: 6px; }
 .pair .eyebrow { padding-left: 4px; font-size: 12px; }
 .exercise {

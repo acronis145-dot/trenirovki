@@ -10,7 +10,7 @@ import { nextSetDefaults, nextExercise, afterSkip, setsOf } from '../logic/worko
 import { restAfter, restLeft, clock } from '../logic/rest.mjs';
 import { todayLocal } from '../logic/week.mjs';
 import { state, commit, phone, refresh } from './state.mjs';
-import { h, go, topbar, list, num, fmtSet, fmtWeight, minutesText, stepper } from './dom.mjs';
+import { h, go, topbar, list, num, fmtSet, fmtWeight, minutesText, stepper, enLine } from './dom.mjs';
 import { exercisePicture } from './card.mjs';
 import { todayAnswer } from './start.mjs';
 
@@ -142,6 +142,7 @@ function exerciseRow(sessionId, e, workout, skipped) {
     class: `exercise${complete ? ' complete' : done ? ' started' : skip ? ' skipped' : ''}`, type: 'button', onclick: () => go(`#/w/${sessionId}/${e.id}`),
   },
   h('span', { class: 'name' }, ex.ru),
+  enLine(ex),
   h('span', { class: 'dose' }, h('b', {}, `${e.sets} × ${e.reps}`), h('span', {}, kg === null ? 'подбор' : fmtWeight(ex, kg))),
   h('span', { class: 'reason' }, e.replaces ? `${status} · вместо: ${EXERCISES[e.replaces].ru}` : status));
 }
@@ -241,7 +242,7 @@ function swapSection(sessionId, plan, workout, slot, today) {
     h('summary', {}, 'Тренажёр занят, сломан или не сегодня'),
     h('div', { class: 'rows' },
       slot.alternatives.map((a) => h('a', { class: 'row', href: `#/w/${sessionId}/${a.id}` },
-        h('span', {}, h('b', {}, EXERCISES[a.id].ru), h('br'), h('span', { class: 'muted small' }, a.reason)),
+        h('span', {}, h('b', {}, EXERCISES[a.id].ru), h('br'), enLine(EXERCISES[a.id]), h('br'), h('span', { class: 'muted small' }, a.reason)),
         h('span', { class: 'row-end' }, `${a.sets} × ${a.reps}`))),
       skip));
 }
@@ -302,6 +303,7 @@ export function setScreen(sessionId, exerciseId) {
     topbar(null, `#/w/${sessionId}`, elapsedText(workout)),
     segments(plan, workout),
     h('h1', {}, ex.ru),
+    enLine(ex, 'en-title'),
     instead ? h('p', { class: 'muted' }, `Вместо: ${EXERCISES[instead].ru}`) : null,
     exercisePicture(exerciseId, { compact: true, href: `#/x/${exerciseId}` }),
     h('p', { class: 'muted' }, complete

@@ -3,7 +3,7 @@
 import { EXERCISES, GROUPS, BACKUPS } from '../data/program.mjs';
 import { PICTURES, CREDITS, pictureSearchUrl } from '../data/pictures.mjs';
 import { startText } from '../logic/plan.mjs';
-import { h, go, topbar, ltName } from './dom.mjs';
+import { h, go, topbar, ltName, enLine } from './dom.mjs';
 
 // Начало и конец движения рядом (или один кадр, если законного второго
 // нет). compact — маленький, на экране подхода: нажатие открывает карточку.
@@ -55,6 +55,7 @@ export function exerciseScreen(id) {
   return [
     topbar(null, () => (history.length > 1 ? history.back() : go('#/'))),
     h('h1', {}, ex.ru),
+    enLine(ex, 'en-title'),
     h('p', { class: 'muted' }, `${ltName(ex)} · ${GROUPS[ex.group].name}`),
     exercisePicture(id),
     section('Как делать', h('ol', { class: 'cues' }, ex.cues.map((c) => h('li', {}, c)))),

@@ -31,6 +31,17 @@ export const fmtWeight = (ex, kg) => (kg === null ? '—' : weightText(ex, kg));
 export const fmtSet = (s) => `${fmtWeight(EXERCISES[s.exercise], s.weightKg)} × ${s.reps ?? '—'}`;
 export const minutesText = (plan) => `≈ ${Math.round(estimateMinutes(plan) / 5) * 5} мин`;
 export const ltName = (ex) => ex.lt ?? ex.ltNew;
+
+// Английское название под русским (Р-54): упражнение · надписи тренажёра
+// через «/» (+ насадка). Если одна из надписей совпадает с упражнением —
+// без повтора: «Lat Pulldown / Lat Machine / Vertical Traction». lang —
+// чтобы iPhone читал его по-английски.
+export function enText(ex) {
+  const gear = ex.gear.join(' / ') + (ex.attach ? ` + ${ex.attach}` : '');
+  if (ex.attach || !ex.gear.includes(ex.en)) return `${ex.en} · ${gear}`;
+  return [ex.en, ...ex.gear.filter((g) => g !== ex.en)].join(' / ');
+}
+export const enLine = (ex, cls = 'en') => h('span', { class: cls, lang: 'en' }, enText(ex));
 export const go = (hash) => { location.hash = hash; };
 
 const DAY = new Intl.DateTimeFormat('ru', { weekday: 'short', day: 'numeric', month: 'long' });

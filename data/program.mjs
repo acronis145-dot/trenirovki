@@ -21,10 +21,13 @@ export const GROUPS = {
 };
 
 // lt: название как у тренера; ltNew — составлено Claude, у тренера его нет
-// (сверить в зале). startKg: стартовый вес, кг — выдержанный на пробной
-// тренировке 20.11 (конституция 2.9, Р-30); у упражнений, которых в ней не
-// было, — ≈ 55–60 % от последнего у тренера; null — подбор с самого лёгкого
-// веса. perSide —
+// (сверить в зале). en — упражнение по-английски; gear — как тренажёр или
+// снаряд бывает подписан в зале, первой — надпись Technogym (тренажёры сети
+// GYM+), дальше — другие частые; attach — насадка (Р-54, просьба Евы: так
+// легче ориентироваться).
+// startKg: стартовый вес, кг — выдержанный на пробной тренировке 20.11
+// (конституция 2.9, Р-30); у упражнений, которых в ней не было, — ≈ 55–60 %
+// от последнего у тренера; null — подбор с самого лёгкого веса. perSide —
 // вес записывается дисками с одной стороны тренажёра («по 10 кг»), а не
 // суммой: иначе записи разойдутся и прибавка веса собьётся. step: шаг
 // прибавки веса — предположение (2,5 кг тренажёр, 1 кг гантели, 5 кг жим
@@ -33,6 +36,7 @@ export const GROUPS = {
 export const EXERCISES = {
   legPress: {
     ru: 'Жим ногами', lt: 'Leg pressas', group: 'quad',
+    en: 'Leg Press', gear: ['Leg Press', 'Seated Leg Press'],
     last: '50 кг',
     startKg: 60, step: 5,
     cues: [
@@ -48,6 +52,7 @@ export const EXERCISES = {
   },
   legExtension: {
     ru: 'Разгибание ног в тренажёре', lt: 'Kojų tiesimas', group: 'quad',
+    en: 'Leg Extension', gear: ['Leg Extension'],
     last: '30 кг',
     startKg: 17.5, step: 2.5,
     cues: [
@@ -62,6 +67,7 @@ export const EXERCISES = {
   },
   legCurlSeated: {
     ru: 'Сгибание ног сидя', lt: 'Kojų lenkimas', group: 'ham',
+    en: 'Seated Leg Curl', gear: ['Leg Curl', 'Seated Leg Curl'],
     last: '25 кг',
     startKg: 15, step: 2.5,
     cues: [
@@ -76,6 +82,7 @@ export const EXERCISES = {
   },
   legCurlLying: {
     ru: 'Сгибание ног лёжа', lt: 'Kojų lenkimas gulint', group: 'ham',
+    en: 'Lying Leg Curl', gear: ['Lying Leg Curl', 'Prone Leg Curl'],
     last: '28 кг (20 кг + доп. груз 8 кг)',
     startKg: 15, step: 2.5,
     cues: [
@@ -92,6 +99,7 @@ export const EXERCISES = {
   // (конституция 2.6, Р-31). Вес — вся штанга целиком.
   romanianDeadlift: {
     ru: 'Румынская тяга со штангой', lt: 'Romėniška mirties trauka', group: 'ham',
+    en: 'Romanian Deadlift', gear: ['Squat Rack', 'Power Rack'], attach: 'Barbell',
     last: 'не записан',
     startKg: null, step: 2.5,
     // Подсказки сверены по ACE (Technique Series: Romanian Deadlift) и NASM:
@@ -112,6 +120,7 @@ export const EXERCISES = {
   },
   hipThrustMachine: {
     ru: 'Ягодичный мост в тренажёре', ltNew: 'Dubens kėlimas treniruoklyje', group: 'glute',
+    en: 'Hip Thrust', gear: ['Hip Thrust', 'Glute Drive'],
     last: 'новое упражнение',
     startKg: null, step: 2.5,
     cues: [
@@ -127,6 +136,7 @@ export const EXERCISES = {
   },
   abduction: {
     ru: 'Разведение ног в тренажёре', lt: 'Kojų atvedimai', group: 'glute',
+    en: 'Hip Abduction', gear: ['Abductor', 'Hip Abductor'],
     last: '30 кг',
     startKg: 25, step: 2.5,
     cues: [
@@ -140,6 +150,7 @@ export const EXERCISES = {
   },
   adduction: {
     ru: 'Сведение ног в тренажёре', lt: 'Kojų suvedimai', group: 'adductor',
+    en: 'Hip Adduction', gear: ['Adductor', 'Hip Adductor'],
     last: '30–35 кг',
     startKg: 20, step: 2.5,
     cues: [
@@ -153,6 +164,7 @@ export const EXERCISES = {
   },
   calfRaise: {
     ru: 'Подъёмы на носки в тренажёре', lt: 'Pasistiebimai blauzdos treniruoklyje', group: 'calf',
+    en: 'Calf Raise', gear: ['Standing Calf', 'Calf Raise'],
     last: '15 кг',
     startKg: 10, step: 2.5,
     cues: [
@@ -167,6 +179,7 @@ export const EXERCISES = {
   },
   chestPress: {
     ru: 'Жим на грудь в тренажёре', lt: 'Spaudimas krūtinei', group: 'chest',
+    en: 'Chest Press', gear: ['Chest Press', 'Seated Chest Press'],
     last: 'по 2,5 кг',
     startKg: 10, perSide: true, step: 1.25,
     cues: [
@@ -181,6 +194,7 @@ export const EXERCISES = {
   },
   chestFly: {
     ru: 'Сведения «бабочка»', lt: 'Krūtinės suvedimai', group: 'chest',
+    en: 'Pec Deck Fly', gear: ['Pectoral', 'Pec Deck', 'Butterfly'],
     last: '10 кг',
     startKg: 5, step: 2.5,
     cues: [
@@ -195,6 +209,7 @@ export const EXERCISES = {
   },
   shoulderPress: {
     ru: 'Жим вверх в тренажёре', lt: 'Spaudimas aukštyn treniruoklyje', group: 'shoulder',
+    en: 'Shoulder Press', gear: ['Shoulder Press'],
     last: 'не записан',
     startKg: null, step: 2.5,
     cues: [
@@ -208,6 +223,7 @@ export const EXERCISES = {
   },
   lateralRaise: {
     ru: 'Махи в стороны с гантелями', lt: 'Mostai į šalis pečiams', group: 'shoulder',
+    en: 'Dumbbell Lateral Raise', gear: ['Dumbbells'],
     last: '3 кг',
     startKg: 2, step: 1,
     cues: [
@@ -222,6 +238,7 @@ export const EXERCISES = {
   },
   reverseFly: {
     ru: 'Обратная «бабочка»', ltNew: 'Galinės deltos atvedimai treniruoklyje', group: 'rearDelt',
+    en: 'Reverse Fly', gear: ['Reverse Fly', 'Pec Deck'],
     last: 'новое упражнение',
     startKg: null, step: 2.5,
     cues: [
@@ -236,6 +253,7 @@ export const EXERCISES = {
   },
   seatedRow: {
     ru: 'Горизонтальная тяга на блоке', lt: 'Horizontali trauka su trosu', group: 'back',
+    en: 'Seated Cable Row', gear: ['Low Row', 'Seated Row'],
     last: '20–25 кг',
     startKg: 20, step: 2.5,
     cues: [
@@ -251,6 +269,7 @@ export const EXERCISES = {
   },
   latPulldown: {
     ru: 'Тяга верхнего блока', lt: 'Vertikali trauka', group: 'back',
+    en: 'Lat Pulldown', gear: ['Lat Pulldown', 'Lat Machine', 'Vertical Traction'],
     last: '20–25 кг',
     startKg: 25, step: 2.5,
     cues: [
@@ -266,6 +285,7 @@ export const EXERCISES = {
   },
   facePull: {
     ru: 'Тяга каната к лицу', lt: 'Lyno trauka prie akių', group: 'rearDelt',
+    en: 'Face Pull', gear: ['Cable Machine', 'Cable Crossover'], attach: 'Rope',
     last: '4,5–6 кг',
     startKg: null, step: 2.5,
     cues: [
@@ -280,6 +300,7 @@ export const EXERCISES = {
   },
   tricepsPushdown: {
     ru: 'Разгибание рук на блоке с канатом', lt: 'Virvės tiesimas tricepsui', group: 'triceps',
+    en: 'Triceps Rope Pushdown', gear: ['Cable Machine', 'Cable Crossover'], attach: 'Rope',
     last: '4,5–6 кг',
     startKg: null, step: 2.5,
     cues: [
@@ -297,6 +318,7 @@ export const EXERCISES = {
   // подняла не меньше, чем при тренере (Р-27).
   bicepsCurl: {
     ru: 'Сгибание рук с гантелями сидя', lt: 'Lenkimai ant suolo su svarmenimis', group: 'biceps',
+    en: 'Seated Dumbbell Curl', gear: ['Dumbbells'], attach: 'Bench',
     last: '3 кг',
     startKg: 3, step: 1,
     // Сверено по ACE (Seated Biceps Curl): дыхание, плечи вниз, прямые
@@ -313,6 +335,7 @@ export const EXERCISES = {
   },
   abCrunchMachine: {
     ru: 'Скручивания в тренажёре для пресса', ltNew: 'Pilvo lenkimai treniruoklyje', group: 'core',
+    en: 'Abdominal Crunch', gear: ['Abdominal Crunch'],
     last: 'новое упражнение',
     startKg: 5, step: 2.5,
     cues: [
@@ -327,6 +350,7 @@ export const EXERCISES = {
   },
   backExtensionMachine: {
     ru: 'Разгибание спины в тренажёре сидя', ltNew: 'Nugaros tiesimas treniruoklyje', group: 'core',
+    en: 'Back Extension', gear: ['Lower Back', 'Back Extension'],
     last: 'новое упражнение',
     startKg: 25, step: 2.5,
     cues: [
@@ -344,6 +368,7 @@ export const EXERCISES = {
   // свой учёт веса у каждого — с весом основного не смешивается.
   legPress45: {
     ru: 'Жим ногами лёжа под углом', ltNew: 'Kojų spaudimas 45° kampu', group: 'quad',
+    en: '45° Leg Press', gear: ['45° Leg Press', 'Incline Leg Press'],
     last: 'новое упражнение',
     startKg: null, perSide: true, step: 2.5,
     cues: [
@@ -359,6 +384,7 @@ export const EXERCISES = {
   },
   cableKickback: {
     ru: 'Отведение ноги назад на нижнем блоке', ltNew: 'Kojos atvedimas atgal su trosu', group: 'glute',
+    en: 'Cable Glute Kickback', gear: ['Cable Machine', 'Cable Crossover'], attach: 'Ankle Strap',
     last: 'новое упражнение',
     startKg: null, step: 2.5,
     cues: [
@@ -373,6 +399,7 @@ export const EXERCISES = {
   },
   cableAbduction: {
     ru: 'Отведение ноги в сторону на нижнем блоке', ltNew: 'Kojos atvedimas į šoną su trosu', group: 'glute',
+    en: 'Cable Hip Abduction', gear: ['Cable Machine', 'Cable Crossover'], attach: 'Ankle Strap',
     last: 'новое упражнение',
     startKg: null, step: 2.5,
     cues: [
@@ -387,6 +414,7 @@ export const EXERCISES = {
   },
   cableAdduction: {
     ru: 'Приведение ноги на нижнем блоке', ltNew: 'Kojos suvedimas su trosu', group: 'adductor',
+    en: 'Cable Hip Adduction', gear: ['Cable Machine', 'Cable Crossover'], attach: 'Ankle Strap',
     last: 'новое упражнение',
     startKg: null, step: 2.5,
     cues: [
@@ -401,6 +429,7 @@ export const EXERCISES = {
   },
   legPressCalfRaise: {
     ru: 'Подъёмы на носки в тренажёре для жима ногами', ltNew: 'Pasistiebimai kojų spaudimo treniruoklyje', group: 'calf',
+    en: 'Leg Press Calf Raise', gear: ['Leg Press'],
     last: 'новое упражнение',
     startKg: null, step: 2.5,
     cues: [
@@ -416,6 +445,7 @@ export const EXERCISES = {
   },
   cableFly: {
     ru: 'Сведения рук на кроссовере', ltNew: 'Krūtinės suvedimai su trosais', group: 'chest',
+    en: 'Cable Fly', gear: ['Cable Crossover'],
     last: 'новое упражнение',
     startKg: null, step: 2.5,
     cues: [
@@ -430,6 +460,7 @@ export const EXERCISES = {
   },
   dbShoulderPress: {
     ru: 'Жим гантелей сидя', ltNew: 'Spaudimas aukštyn su svarmenimis sėdint', group: 'shoulder',
+    en: 'Seated Dumbbell Shoulder Press', gear: ['Dumbbells'], attach: 'Bench',
     last: 'новое упражнение',
     startKg: null, step: 1,
     cues: [
@@ -445,6 +476,7 @@ export const EXERCISES = {
   },
   cableReverseFly: {
     ru: 'Разведение рук назад на кроссовере', ltNew: 'Galinės deltos atvedimai su trosais', group: 'rearDelt',
+    en: 'Cable Reverse Fly', gear: ['Cable Crossover'],
     last: 'новое упражнение',
     startKg: null, step: 2.5,
     cues: [
@@ -459,6 +491,7 @@ export const EXERCISES = {
   },
   dbRow: {
     ru: 'Тяга гантели одной рукой с упором в скамью', ltNew: 'Trauka su svarmeniu viena ranka', group: 'back',
+    en: 'One-Arm Dumbbell Row', gear: ['Dumbbell'], attach: 'Bench',
     last: 'новое упражнение',
     startKg: null, step: 1,
     cues: [
@@ -473,6 +506,7 @@ export const EXERCISES = {
   },
   straightBarPushdown: {
     ru: 'Разгибание рук на блоке с прямой рукоятью', ltNew: 'Tiesimas tricepsui su tiesia rankena', group: 'triceps',
+    en: 'Straight-Bar Pushdown', gear: ['Cable Machine', 'Cable Crossover'], attach: 'Straight Bar',
     last: 'новое упражнение',
     startKg: null, step: 2.5,
     cues: [
@@ -487,6 +521,7 @@ export const EXERCISES = {
   },
   cableCrunchSeated: {
     ru: 'Скручивания на верхнем блоке сидя', ltNew: 'Pilvo lenkimai su trosu sėdint', group: 'core',
+    en: 'Seated Cable Crunch', gear: ['Cable Machine', 'Cable Crossover'], attach: 'Rope',
     last: 'новое упражнение',
     startKg: null, step: 2.5,
     cues: [

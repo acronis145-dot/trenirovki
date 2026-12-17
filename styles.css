@@ -221,7 +221,12 @@ details.fold > ul { margin: 0; padding: 0 16px 16px 36px; display: grid; gap: 8p
 details.swap > .rows { padding: 0 12px 12px; }
 .card .row { background: var(--surface-2); text-align: left; text-decoration: none; }
 .exercise .name { font-weight: 700; }
-.exercise .dose { grid-row: 1 / span 2; grid-column: 2; text-align: right; }
+/* Английское название (Р-54): курсивом, чтобы сразу отличалось от русского
+   и от подсказки о весе; под заголовком экрана — прижато к нему. */
+.en { font-size: 14px; font-style: italic; color: var(--muted); }
+.exercise .en { grid-column: 1; }
+.en-title { display: block; margin-top: -10px; font-size: 17px; font-style: italic; color: var(--muted); }
+.exercise .dose { grid-row: 1 / span 3; grid-column: 2; text-align: right; }
 .exercise .dose b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
 .exercise .dose span { font-size: 14px; color: var(--muted); }
 .exercise .reason { grid-column: 1; font-size: 14px; color: var(--muted); }

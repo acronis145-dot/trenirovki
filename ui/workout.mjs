@@ -4,7 +4,7 @@
 // окончание тренировки.
 
 import { SESSIONS, EXERCISES, WARMUP, COOLDOWN, RULES } from '../data/program.mjs';
-import { planSession, planRecord, lastSets } from '../logic/plan.mjs';
+import { planSession, planRecord, lastSets, mainPart } from '../logic/plan.mjs';
 import { startWorkout, recordSet, undoLastSet, finishWorkout, activeWorkout } from '../logic/records.mjs';
 import { nextSetDefaults, nextExercise, afterSkip, setsOf } from '../logic/workout.mjs';
 import { restAfter, restLeft, clock } from '../logic/rest.mjs';
@@ -146,6 +146,23 @@ function exerciseRow(sessionId, e, workout, skipped) {
   h('span', { class: 'reason' }, e.replaces ? `${status} · вместо: ${EXERCISES[e.replaces].ru}` : status));
 }
 
+// Тренировка недели — двумя частями (Р-53): главное, на котором держится
+// результат, и то, что можно не доделать без вреда, если нет сил или времени.
+function weekList(plan, item) {
+  const essential = mainPart(plan);
+  const main = essential.items;
+  const extra = plan.items.filter((it) => !main.includes(it));
+  const head = (title, note) => h('div', { class: 'part-head' }, h('span', { class: 'eyebrow' }, title), h('span', { class: 'muted small' }, note));
+  return [
+    head('Главное — сделай обязательно', `${minutesText(essential)} с разминкой и растяжкой. Ноги, ягодицы, грудь, спина, плечи, пресс — на них держится результат.`),
+    h('ul', { class: 'exercise-list' }, main.map(item)),
+    extra.length ? [
+      head('Дополнительно — по силам', 'Нет сил или время поджимает — закончи после главного. Ничего страшного: тело уже проработано.'),
+      h('ul', { class: 'exercise-list' }, extra.map(item)),
+    ] : null,
+  ];
+}
+
 // Закончить — в два нажатия: после этого подходы уже не отменить (Р-28), а
 // случайное касание в зале — обычное дело.
 function finishButton(workout) {
@@ -168,6 +185,10 @@ export function workoutScreen(id) {
   const plan = todayPlan(id, today, workout);
   if (!plan) return s.week ? askFirst() : null;
   const skipped = skippedToday(today, id);
+  const item = (it) => h('li', {},
+    it.pair
+      ? h('div', { class: 'pair' }, h('span', { class: 'eyebrow' }, 'Пара — сразу одно за другим, потом отдых'), it.exercises.map((e) => exerciseRow(id, e, workout, skipped)))
+      : exerciseRow(id, it.exercises[0], workout, skipped));
   return [
     topbar(null, '#/', elapsedText(workout) ?? minutesText(plan)),
     h('h1', {}, s.title),
@@ -175,10 +196,7 @@ export function workoutScreen(id) {
     plan.intro ? h('span', { class: 'badge' }, 'Первые 2 недели: меньше подходов, вес сам не растёт') : null,
     restStrip(),
     h('details', { class: 'card fold' }, h('summary', {}, 'Разминка · ≈ 10 мин'), list(WARMUP)),
-    h('ul', { class: 'exercise-list' }, plan.items.map((it) => h('li', {},
-      it.pair
-        ? h('div', { class: 'pair' }, h('span', { class: 'eyebrow' }, 'Пара — сразу одно за другим, потом отдых'), it.exercises.map((e) => exerciseRow(id, e, workout, skipped)))
-        : exerciseRow(id, it.exercises[0], workout, skipped)))),
+    s.week ? weekList(plan, item) : h('ul', { class: 'exercise-list' }, plan.items.map(item)),
     h('a', { class: 'row', href: `#/run/${id}` },
       h('span', {}, h('b', {}, 'Дорожка'), h('br'), h('span', { class: 'muted small' }, 'ходьба до силовой, бег после — записать итог')),
       h('span', { class: 'row-end accent' }, '›')),

@@ -79,6 +79,14 @@ const WEEK_IDS = new Set(WEEK.map((e) => e.id));
 const OWNER = new Map(WEEK.flatMap((e) => backupsFor('W', e.id).map((b) => [b, e.id])));
 const ownerOf = (exerciseId) => (WEEK_IDS.has(exerciseId) ? exerciseId : OWNER.get(exerciseId) ?? null);
 
+// Главное ли упражнение недели — своё место или место, которое заняло как
+// запасное.
+export const isMain = (exerciseId) => WEEK.find((e) => e.id === ownerOf(exerciseId))?.kind === 'main';
+
+// Обязательная часть плана тренировки недели (planSession) — главные
+// упражнения: с ними тело проработано (2.1), остальное можно не доделать.
+export const mainPart = (plan) => ({ ...plan, items: plan.items.filter((it) => it.exercises.every((e) => isMain(e.replaces ?? e.id))) });
+
 // Сколько подходов каждого места недели уже сделано на неделе даты — по
 // записям других тренировок (currentId — сегодняшняя, её не считаем). Тренировки
 // прежней программы на этой неделе тоже засчитываются — по тем же местам.
@@ -97,8 +105,10 @@ export function weekDone(store, date, currentId = null) {
 
 // Правило состава дня без записей — его же печатает таблица:
 // done — подходов по местам недели, left — «сколько ещё раз успеешь, считая
-// сегодня» (1–3), only — это единственная тренировка недели (тогда только
-// главные, конституция 2.4), intro — вводный период.
+// сегодня» (1–3), only — это единственная тренировка недели (конституция
+// 2.4: главные как обычно, второстепенные — по 1 подходу: первый подход
+// упражнения даёт больше всего, а стоят они в конце, и уйти после главных —
+// значит потерять только их), intro — вводный период.
 // → [{ exercise, sets, reps }]: главные, затем корпус, затем второстепенные;
 // внутри — сначала то, чего на неделе недобрано больше; при равенстве — по
 // порядку WEEK. Корпус — последним из главных: уставший пресс хуже держит
@@ -111,14 +121,13 @@ const block = (e) => (e.kind === 'minor' ? 2 : EXERCISES[e.id].group === 'core' 
 export function daySets(done, left, { only = false, intro = false } = {}) {
   const n = Math.max(1, Math.min(3, Math.trunc(left) || 1));
   const cap = intro ? INTRO_MAX_SETS : MAX_SETS;
-  const rows = WEEK
-    .filter((e) => !(only && e.kind === 'minor'))
-    .map((e, order) => ({ e, order, rest: e.perWeek - (done[e.id] ?? 0) }));
+  const limit = (e) => (only && e.kind === 'minor' ? 1 : cap);
+  const rows = WEEK.map((e, order) => ({ e, order, rest: e.perWeek - (done[e.id] ?? 0) }));
   if (!rows.some((x) => x.rest > 0)) return [];
   return rows
     .filter((x) => x.rest > 0 || x.e.kind === 'main')
     .sort((a, b) => block(a.e) - block(b.e) || b.rest - a.rest || a.order - b.order)
-    .map(({ e, rest }) => ({ exercise: e.id, sets: rest > 0 ? Math.min(cap, Math.ceil(rest / n)) : 1, reps: Number.parseInt(e.reps, 10) }));
+    .map(({ e, rest }) => ({ exercise: e.id, sets: rest > 0 ? Math.min(limit(e), Math.ceil(rest / n)) : 1, reps: Number.parseInt(e.reps, 10) }));
 }
 
 // Состав тренировки на сегодня по записям. Пусто — на неделе всё сделано.

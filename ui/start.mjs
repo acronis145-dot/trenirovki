@@ -1,7 +1,7 @@
 // Главный экран: «сколько ещё раз успеешь?» и тренировка на сегодня (Р-51).
 
 import { SESSIONS } from '../data/program.mjs';
-import { planSession } from '../logic/plan.mjs';
+import { planSession, mainPart } from '../logic/plan.mjs';
 import { doneThisWeek, activeWorkout } from '../logic/records.mjs';
 import { todayLocal, daysBetween } from '../logic/week.mjs';
 import { lastBackupDate } from '../logic/storage.mjs';
@@ -69,6 +69,7 @@ const exercisesText = (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'упра�
 // сделано — отдых.
 function todayCard(plan) {
   const all = plan.items.flatMap((it) => it.exercises);
+  const essential = mainPart(plan);
   if (all.length === 0) {
     return h('div', { class: 'card hero' },
       h('span', { class: 'hero-title' }, 'Сегодня — отдых'),
@@ -77,7 +78,8 @@ function todayCard(plan) {
   return h('div', { class: 'card hero' },
     h('span', { class: 'eyebrow' }, 'Сегодня'),
     h('span', { class: 'hero-title' }, 'Тренировка на всё тело'),
-    h('span', { class: 'muted' }, `${exercisesText(all.length)} · подходов ${all.reduce((n, e) => n + e.sets, 0)} · ${minutesText(plan)}`));
+    h('span', { class: 'muted' }, `${exercisesText(all.length)} · подходов ${all.reduce((n, e) => n + e.sets, 0)} · ${minutesText(plan)}`),
+    essential.items.length < plan.items.length ? h('span', { class: 'muted small' }, `главное — ${minutesText(essential)}, остальное — по силам`) : null);
 }
 
 export function startScreen(selected) {
